@@ -171,7 +171,7 @@ body.playing #bf-neve,body.playing .bf-vola,body.playing .bf-fumetto{display:non
     const chiacchiera=setTimeout(()=>{if(!detto&&Math.random()<.6){detto=true;fumetto(el,tipo)}},dur*(.35+Math.random()*.2));
     an.onfinish=an.oncancel=()=>{clearInterval(scia);clearTimeout(chiacchiera);el.remove();inVolo=false};
   }
-  function programma(primo){setTimeout(()=>{passa();programma(false)},primo?3500+Math.random()*3000:16000+Math.random()*20000)}
+  function programma(primo){setTimeout(()=>{passa();programma(false)},primo?2000+Math.random()*2000:6000+Math.random()*8000)}
 
   function avvia(){
     const st=document.createElement('style');st.id='bf-natale-css';st.textContent=css;document.head.append(st);
