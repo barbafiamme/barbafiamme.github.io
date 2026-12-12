@@ -30,9 +30,12 @@ h2{font-size:clamp(26px,6vw,36px)}
 #pLife{left:12px;top:calc(env(safe-area-inset-top,0px) + 54px);letter-spacing:2px}
 #pSpd{left:12px;top:calc(env(safe-area-inset-top,0px) + 98px)}#pLap{left:12px;top:calc(env(safe-area-inset-top,0px) + 142px)}#pSpd small{font-size:11px;opacity:.8}
 #pFuel{right:12px;top:calc(env(safe-area-inset-top,0px) + 54px);display:flex;align-items:center;gap:6px}
-#pFuel .bar{display:inline-block;width:64px;height:10px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden}
-#pFuel .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7dff5a,#c8ff5a);border-radius:6px}
-#pFuel.low .bar i{background:#ff5a4f}
+#pTyre{right:12px;top:calc(env(safe-area-inset-top,0px) + 152px);display:flex;align-items:center;gap:6px}
+#pFuel .bar,#pTyre .bar{display:inline-block;width:64px;height:10px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden}
+#pFuel .bar i,#pTyre .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7dff5a,#c8ff5a);border-radius:6px}
+#pTyre .bar i{background:linear-gradient(90deg,#5ad1ff,#a8ecff)}
+#pFuel.low .bar i,#pTyre.low .bar i{background:#ff5a4f}
+#pTyre.low{animation:blink .6s steps(2) infinite}@keyframes blink{50%{border-color:#ff5a4f}}
 #snd{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 98px);width:46px;height:46px;font-size:22px;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1.5px solid rgba(255,255,255,.28);border-radius:50%;z-index:5;cursor:pointer;touch-action:manipulation;padding:0}
 #msg,#hint{position:fixed;left:50%;transform:translateX(-50%);text-align:center;font-family:var(--display);color:#fff;pointer-events:none;z-index:6}
 #msg{top:max(38%,300px);width:92vw;font-size:clamp(24px,6.5vw,46px);text-shadow:0 3px 0 rgba(20,22,35,.85),0 0 18px rgba(20,22,35,.6)}
@@ -51,6 +54,7 @@ h2{font-size:clamp(26px,6vw,36px)}
 <div class="pill" id="pSorp" hidden></div><div class="pill" id="pTime" hidden></div><div class="pill" id="pLife" hidden></div><div class="pill" id="pLap" hidden></div>
 <div class="pill" id="pSpd" hidden><span id="spdV">0</span> <small>km/h</small></div>
 <div class="pill" id="pFuel" hidden>⛽<span class="bar"><i id="fbar"></i></span><span id="tch">⚡1</span></div>
+<div class="pill" id="pTyre" hidden>🛞<span class="bar"><i id="tbar"></i></span></div>
 <button id="TB" class="ctl" type="button" aria-label="Turbo" hidden>⚡ TURBO</button>
 <button id="snd" type="button" aria-label="Suoni sì o no" hidden>🔊</button>
 <div id="msg" hidden></div><div id="hint" hidden></div><div id="count" hidden></div>
@@ -66,6 +70,7 @@ h2{font-size:clamp(26px,6vw,36px)}
     <li><i>⛽</i><span>Prendi i bidoni di benzina</span></li>
     <li><i>📦</i><span>Moto rovinata? Box del tuo colore sul rettilineo!</span></li>
     <li><i>🏖️</i><span>Fuori pista c'è la sabbia: rallenti!</span></li>
+    <li><i>🛞</i><span>Le gomme si sgonfiano: al box le cambi e fai benzina!</span></li>
   </ul>
   <p><b>Scegli la pista</b></p>
   <div class="picks" id="picks"></div>
@@ -244,7 +249,7 @@ function poly(a,c){ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(a[0],a[1]);for(let
 function line(x1,y1,x2,y2,w,c){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 function label(t,x,y,px,c){if(px<5)return;ctx.fillStyle=c;ctx.font='400 '+px+'px Bungee,Impact,"Arial Black",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y)}
 // moto da pista vista da dietro; h = altezza in pixel, lean = piega in radianti (positiva = a destra)
-function bike(x,y,h,body,suit,lean,accent,num){
+function bike(x,y,h,body,suit,lean,accent,num,flat){
   const u=h/120,k=Math.min(1,Math.abs(lean)/.6),sg=lean<0?-1:1;
   ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x+lean*22*u,y,34*u,5.5*u,0,0,7);ctx.fill();
   ctx.save();ctx.translate(x,y);ctx.rotate(lean);
@@ -252,7 +257,9 @@ function bike(x,y,h,body,suit,lean,accent,num){
   poly([-19*u,-50*u,19*u,-50*u,13*u,-26*u,-13*u,-26*u],C(dark(body,.3)));
   // gomma slick posteriore: larga e bassa
   let g=ctx.createLinearGradient(-13*u,0,13*u,0);g.addColorStop(0,C('#0c0c12'));g.addColorStop(.5,C('#3b3b48'));g.addColorStop(1,C('#0c0c12'));
-  rr(-13*u,-43*u,26*u,43*u,11*u,g);
+  // gomma sgonfia: più larga e più bassa
+  const fw=flat?flat*4:0,fh=flat?flat*9:0;
+  rr((-13-fw)*u,(-43+fh)*u,(26+fw*2)*u,(43-fh)*u,11*u,g);
   rr(-16.5*u,-33*u,4*u,13*u,2*u,C('#8c93a3'));rr(12.5*u,-33*u,4*u,13*u,2*u,C('#8c93a3'));
   // scarico
   circ(18*u,-52*u,5.2*u,C('#aeb4c2'));circ(18*u,-52*u,3*u,C('#17171d'));
@@ -357,9 +364,9 @@ function sArch(a,ar){
 }
 
 /* ---------- stato ---------- */
-let lastN=-9,state='menu',sel=0,st,hearts,turbo,charges,fuel,tank,cans,bump,tm,rivals,bg,steerV,lean,cd,endT,flashT=0,keys={L:0,R:0},ptr={L:0,R:0},tiltOn=false,tiltV=0,tiltBase=null,parts=[],offNow=false,inSand=false,lapN=0;
+let lastN=-9,state='menu',sel=0,st,hearts,turbo,charges,fuel,tank,cans,bump,tm,rivals,bg,steerV,lean,cd,endT,flashT=0,keys={L:0,R:0},ptr={L:0,R:0},tiltOn=false,tiltV=0,tiltBase=null,parts=[],offNow=false,inSand=false,lapN=0,tyre=1,tyreMax=1;
 function newRace(){
-  st={x:0,z:PZ+300,sp:0};hearts=B.hp;turbo=0;charges=1;tank=finishZ*.85*B.tk;fuel=tank;parts=[];offNow=false;inSand=false;lapN=0;
+  st={x:0,z:PZ+300,sp:0};hearts=B.hp;turbo=0;charges=1;tank=finishZ*.85*B.tk;fuel=tank;tyreMax=(lapLen+PS+PITLEN)*SEG*1.12;tyre=tyreMax;parts=[];offNow=false;inSand=false;lapN=0;
   cans=CANP.map((f,i)=>({z:Math.round(finishSeg*f)*SEG+SEG/2,o:CANL[i],got:false}));bump=0;tm=0;bg=0;lean=0;steerV=0;
   pits.forEach(p=>p.used=false);
   rivals=RF.map((f,i)=>({z:st.z+GAP[i],f,lane:LANE[i],ph:i*1.7,ox:LANE[i],col:RCOL[i],num:RNUM[i],behind:false,passed:false}));
@@ -377,15 +384,19 @@ function hud(){
   setT('pLife','❤️'.repeat(hearts)+'🖤'.repeat(B.hp-hearts));
   setT('spdV',String(Math.round(st.sp/VMAX*290)));
   const fp=Math.round(fuel/tank*20)*5,fb=$('fbar');if(fb._v!==fp){fb._v=fp;fb.style.width=fp+'%'}
-  $('pFuel').classList.toggle('low',fuel<tank*.3);setT('tch','⚡'+charges);
+  $('pFuel').classList.toggle('low',fuel<tank*.3);
+  const tp=Math.round(tyre/tyreMax*20)*5,tb=$('tbar');if(tb._v!==tp){tb._v=tp;tb.style.width=tp+'%'}
+  $('pTyre').classList.toggle('low',tyre<tyreMax*.3);setT('tch','⚡'+charges);
   $('TB').classList.toggle('off',charges<1||turbo>0);
   const si=Math.floor(st.z/SEG),nx=pits.find(p=>!p.used&&p.s+PITLEN>si&&p.s-120<si);
   let h='';
   if(state==='race'){
     if(fuel<=0)h='⛽ Benzina finita! Cerca un bidone o il box!';
     else if(hearts===0)h=nx?'📦 Moto rovinata! Entra a destra nel box del tuo colore!':'🔧 Moto rovinata: vai piano fino ai box sul rettilineo!';
+    else if(tyre<=0)h=nx?'🛞 Gomme a terra! Entra a destra nel box del tuo colore!':'🛞 Gomme a terra: vai piano fino ai box sul rettilineo!';
     else if(fuel<tank*.3)h='⛽ Poca benzina! Prendi un bidone!';
-    else if(hearts<B.hp&&nx)h='📦 I box sono a destra: cerca il tuo colore!';
+    else if(tyre<tyreMax*.3)h=nx?'🛞 Gomme sgonfie! Cambiale nel box del tuo colore!':'🛞 Gomme sgonfie: ai box sul rettilineo le cambi!';
+    else if((hearts<B.hp||tyre<tyreMax*.6||fuel<tank*.6)&&nx)h='📦 I box sono a destra: cerca il tuo colore!';
     else if(inSand)h='🏖️ Sabbia! Torna sulla pista!';
   }
   const e=$('hint');if(h){setT('hint',h);e.hidden=false}else e.hidden=true;
@@ -404,7 +415,10 @@ function update(dt){
     if(!steer&&tiltOn)steer=tiltV;
     steerV+=(steer-steerV)*Math.min(1,dt*10);
     st.x+=steerV*2.6*(.35+.65*sp)*dt;
-    st.x-=seg.curve*sp*sp*.42*dt;
+    // gomme sgonfie: la moto scivola di più nelle curve e balla un po'
+    const gr=tyre/tyreMax;
+    st.x-=seg.curve*sp*sp*.42*(gr<.3?1+(.3-gr)*2:1)*dt;
+    if(gr<.25)st.x+=Math.sin(tm*9)*.12*sp*dt;
     const pit=pits.find(p=>si>=p.s-PITIN&&si<=p.s+PITLEN+PITOUT);
     const inLane=!!pit&&st.x>1.0&&st.x<2.1;
     const off=Math.abs(st.x)>1.02&&!inLane;offNow=off;
@@ -412,19 +426,24 @@ function update(dt){
     if(off&&Math.abs(steer)<.05)st.x-=Math.sign(st.x)*.35*dt;
     st.x=clamp(st.x,-2.4,2.4);
     const mb=pit&&pit.s+selB*BOXL;
-    if(inLane&&!pit.used&&si>=mb&&si<=mb+BOXL){pit.used=true;hearts=B.hp;fuel=tank;charges=Math.min(3,charges+1);SND.pit();flash('📦 Il tuo box! Moto nuova, pieno + TURBO!',1800)}
+    if(inLane&&!pit.used&&si>=mb&&si<=mb+BOXL){pit.used=true;hearts=B.hp;fuel=tank;tyre=tyreMax;charges=Math.min(3,charges+1);SND.pit();flash('📦 Il tuo box! Gomme nuove, pieno + TURBO!',1800)}
     if(si>=lapLen+FL&&lapN===0){lapN=1;SND.over();flash('🏁 Ultimo giro!',1500)}
     if(turbo>0)turbo-=dt;
     if(bump>0)bump-=dt;
     // la velocità massima non dipende dai cuori: solo la moto senza più cuori è "rovinata" e va più piano
     let tgt=VMAX*B.spd*(hearts>0?1:.85)*(turbo>0?1.3:1);
     if(fuel<=0)tgt=VMAX*.45;
+    if(tyre<=0)tgt*=.72;else if(gr<.3)tgt*=.9+gr/3;
     inSand=off&&Math.abs(st.x)<seg.sand;
     if(off)tgt*=inSand?.5:.42;else if(inLane)tgt*=.75;
     st.sp+=(tgt-st.sp)*Math.min(1,dt*(tgt>st.sp?1.1*B.acc_:2.5));
     const dz=st.sp*dt,z0=st.z;st.z+=dz;
     const f0=fuel;fuel=Math.max(0,fuel-dz*(turbo>0?1.5:1));
     if(f0>0&&fuel<=0)flash('⛽ Benzina finita!',1500);
+    // le gomme si consumano: di più sulla sabbia, fuori pista e con il turbo
+    const t0=tyre;tyre=Math.max(0,tyre-dz*(inSand?2.5:off?1.6:1)*(turbo>0?1.4:1));
+    if(t0>=tyreMax*.3&&tyre<tyreMax*.3){SND.sad();flash('🛞 Gomme sgonfie!',1300)}
+    if(t0>0&&tyre<=0){SND.crash();flash('🛞 Gomme a terra!',1400)}
     cans.forEach(c=>{if(!c.got&&c.z>z0&&c.z<=st.z&&Math.abs(st.x-c.o)<.5){c.got=true;SND.fuel();fuel=Math.min(tank,fuel+finishZ*.25);flash('⛽ Benzina!',1000)}});
     rivals.forEach(r=>{
       r.z+=VMAX*r.f*dt;r.ox=r.lane+Math.sin(tm*.8+r.ph)*.15;
@@ -437,6 +456,7 @@ function update(dt){
     const L=lay(),u=L.ph/120,cs=Math.cos(lean),sn=Math.sin(lean);
     if(turbo>0)for(let i=0;i<2;i++)puff(W/2+(18*cs+52*sn)*u,L.gy+(18*sn-52*cs)*u,(Math.random()-.5)*40,70+Math.random()*90,.28,5*u,Math.random()<.5?'#ffd23a':'#ff7a1f',1.2);
     if(off&&sp>.15&&Math.random()<dt*40)puff(W/2+(Math.random()-.5)*20*u,L.gy-4*u,(Math.random()-.5)*120,-20-Math.random()*40,.55,7*u,inSand?T.sand[1]:T.grass[1],2.2);
+    if(tyre<=0&&sp>.15&&Math.random()<dt*30)puff(W/2+(Math.random()-.5)*16*u,L.gy-2*u,(Math.random()-.5)*90,-20-Math.random()*50,.3,2*u,'#ffe27a',0);
     if(hearts===0&&Math.random()<dt*14)puff(W/2+10*u,L.gy-60*u,(Math.random()-.5)*30,-50-Math.random()*40,.9,6*u,'#6a6a78',2.6);
     if(Math.abs(lean)>.42&&sp>.6&&!off&&Math.random()<dt*50)puff(W/2+Math.sign(lean)*40*u,L.gy-3*u,-Math.sign(lean)*(40+Math.random()*120),-30-Math.random()*90,.25,1.7*u,'#ffe27a',0);
     if(st.z>=finishZ)finish();
@@ -465,7 +485,7 @@ function finish(){
 function showEnd(){
   const r=result;
   $('endT').textContent=r.win?'Hai vinto! 🏆':r.n>=3?'Bravissimo! 🥈':'Sei arrivato! 🏁';
-  $('endP').textContent=r.win?'Hai superato tutte e 5 le moto e hai tagliato il traguardo per primo!':'Hai superato '+r.n+' moto su 5. La prossima volta le prendi tutte! Ricorda: bidoni ⛽ per la benzina e box 📦 se la moto è rovinata.';
+  $('endP').textContent=r.win?'Hai superato tutte e 5 le moto e hai tagliato il traguardo per primo!':'Hai superato '+r.n+' moto su 5. La prossima volta le prendi tutte! Ricorda: bidoni ⛽ per la benzina e box 📦 per gomme nuove e moto aggiustata.';
   $('endS').innerHTML='<span>'+r.n+' moto superate</span><span>'+r.time.toFixed(1)+' secondi</span><span>'+r.score+' punti</span>';
   const b=$('board');b.innerHTML='';
   if(window.Classifica)Classifica.mount(b,'moto-forte',r.score);
@@ -552,7 +572,7 @@ function render(){
     ctx.strokeStyle='rgba(255,255,255,'+(sl*.5*f)+')';ctx.lineWidth=1+f*2.5;ctx.beginPath();ctx.moveTo(cx+c*R0,hy+s*R0);ctx.lineTo(cx+c*R1,hy+s*R1);ctx.stroke()}}
   // moto del giocatore
   const shake=offNow&&state==='race'?Math.sin(tm*40)*3:0;
-  if(!(bump>0&&Math.floor(bump*10)%2))bike(cx,gy+shake,ph,B.body,B.suit,lean,B.acc,1);
+  if(!(bump>0&&Math.floor(bump*10)%2))bike(cx,gy+shake,ph,B.body,B.suit,lean,B.acc,1,state==='menu'?0:clamp(1-tyre/(tyreMax*.3),0,1));
   parts.forEach(p=>{const k=p.l/p.m;ctx.globalAlpha=k*.85;circ(p.x,p.y,p.r*(1+p.g*(1-k)),p.c)});ctx.globalAlpha=1;
 }
 function draw(){if(!T)return;try{render()}catch(e){console.error(e)}}
@@ -595,7 +615,7 @@ addEventListener('blur',()=>{keys.L=keys.R=0;ptr.L=ptr.R=0;$('L').classList.remo
 $('TB').addEventListener('pointerdown',e=>{e.preventDefault();useTurbo()});$('TB').addEventListener('contextmenu',e=>e.preventDefault());
 function useTurbo(){if(state==='race'&&charges>0&&turbo<=0){charges--;turbo=2.5;SND.turbo();flash('⚡ TURBO!',900)}}
 /* ---------- menu ---------- */
-const HUDS=['pLap','pSorp','pTime','pLife','pSpd','pFuel','L','R','TB','snd'];
+const HUDS=['pLap','pSorp','pTime','pLife','pSpd','pFuel','pTyre','L','R','TB','snd'];
 const bpicks=$('bpicks'),LAB=['Velocità','Ripresa','Resistenza','Consumi'];
 BIKES.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.className='pick';b.setAttribute('aria-pressed',i===0);
   const pc=document.createElement('canvas');pc.width=220;pc.height=132;
