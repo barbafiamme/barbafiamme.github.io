@@ -29,6 +29,7 @@ h2{font-size:clamp(26px,6vw,34px)}
 </style></head><body>
 <canvas id="game"></canvas>
 <button id="mute" aria-label="Suono" style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 54px);right:10px;z-index:3;width:44px;height:44px;border-radius:12px;border:3px solid #1f1d2b;background:#fffdf6;font-size:22px;padding:0">🔊</button>
+<button id="pause" aria-label="Pausa" hidden style="position:fixed;top:calc(env(safe-area-inset-top,0px) + 54px);left:10px;z-index:3;width:44px;height:44px;border-radius:12px;border:3px solid #1f1d2b;background:#fffdf6;font-size:20px;padding:0">⏸</button>
 <div id="controls" hidden>
   <div class="grp"><button class="ctl" id="bL" aria-label="Indietro">◀</button><button class="ctl" id="bR" aria-label="Avanti">▶</button><button class="ctl" id="bU" aria-label="Salta" style="background:#c8f0c0">⤴<small>SALTA</small></button></div>
   <div class="grp"><button class="ctl" id="bG" aria-label="Scudo" style="background:#bfe0ff">🛡<small>SCUDO</small></button><button class="ctl" id="bS" aria-label="Super colpo" style="background:#ffe08a">✨<small>SUPER</small></button><button class="ctl" id="bA" aria-label="Pugno" style="background:#ffb0a0">👊<small>PUGNO</small></button><button class="ctl" id="bK" aria-label="Calcio" style="background:#ffc8a0">🦶<small>CALCIO</small></button></div>
@@ -39,8 +40,13 @@ h2{font-size:clamp(26px,6vw,34px)}
   <p id="rot">📱 Gira il telefono in orizzontale: si vede più grande!</p>
   <p><b>Scegli il tuo cavaliere:</b> <span id="hname">Ilio</span></p>
   <div class="heroes" id="heroes"></div>
-  <ul><li>◀ ▶ per muoverti, ⤴ per saltare, 👊 per il pugno, 🦶 per il calcio (anche in aria!), 🛡 per pararti.</li><li>Quando la barra ✨ è piena la tua aura brucia: lancia il Super colpo!</li><li>Prima di ogni sfida i due cavalieri si parlano: tocca lo schermo per andare avanti.</li><li>Tastiera: frecce o A/D, freccia su o W = salto, Spazio = pugno, L = calcio, S = scudo, K = super.</li></ul>
+  <ul><li>◀ ▶ per muoverti, ⤴ per saltare, 👊 per il pugno, 🦶 per il calcio (anche in aria!), 🛡 per pararti.</li><li>Quando la barra ✨ è piena la tua aura brucia: lancia il Super colpo!</li><li>Prima di ogni sfida i due cavalieri si parlano: tocca lo schermo per andare avanti.</li><li>Con ⏸ in alto a sinistra metti in pausa e puoi tornare alla home.</li><li>Tastiera: frecce o A/D, freccia su o W = salto, Spazio = pugno, L = calcio, S = scudo, K = super, P = pausa.</li></ul>
   <button class="btn" id="go">Al combattimento!</button>
+</div></div>
+<div class="overlay" id="pauseO" hidden><div class="panel">
+  <h2>⏸ Pausa</h2><p>Riprendi fiato, cavaliere! La sfida ti aspetta.</p>
+  <button class="btn" id="resume">▶ Continua</button>
+  <button class="btn" id="home" style="background:#fff">🏠 Torna alla home</button>
 </div></div>
 <div class="overlay" id="end" hidden><div class="panel">
   <h2 id="endT"></h2><p id="endP"></p>
@@ -55,7 +61,7 @@ const W=800,H=450;let sc=1,ox=0,oy=0,VW=800,camX=0;
 function fit(){const dpr=devicePixelRatio||1;cv.width=innerWidth*dpr;cv.height=innerHeight*dpr}
 // inquadratura: su schermi stretti si avvicina ai due lottatori e li segue
 function cam(){const minW=Math.max(440,Math.min(W,H*cv.width/cv.height));let want=minW,mid=W/2;
-  if(P&&E&&state!='intro'){want=Math.max(minW,Math.min(W,Math.abs(P.x-E.x)+270));mid=(P.x+E.x)/2}
+  if(P&&E&&state!='intro'&&state!='plea'){want=Math.max(minW,Math.min(W,Math.abs(P.x-E.x)+270));mid=(P.x+E.x)/2}
   VW+=(want-VW)*.12;VW=Math.max(minW,Math.min(W,VW));
   const cx=Math.max(0,Math.min(W-VW,mid-VW/2));camX+=(cx-camX)*.15;camX=Math.max(0,Math.min(W-VW,camX));
   sc=Math.min(cv.width/VW,cv.height/H);ox=(cv.width-VW*sc)/2;oy=(cv.height-H*sc)/2}
@@ -91,7 +97,7 @@ function sfx(k){if(!AC||muted)return;try{
 // musica: tema eroico originale in la minore, con basso e tamburo
 const MEL=[440,0,440,523,659,0,587,523,494,0,392,494,440,0,0,330,440,0,523,659,880,0,784,659,587,659,784,587,659,0,0,0];
 const BAS=[110,110,87,98,110,110,131,98];
-let mi=0;function music(){if(!AC)return;if(!muted&&(state=='play'||state=='next'||state=='intro')&&cut<=0){const f=MEL[mi%32];if(f){tone(f,0,.2,'square',.05);tone(f/2,0,.24,'triangle',.08)}
+let mi=0;function music(){if(!AC)return;if(!muted&&!paused&&(state=='play'||state=='next'||state=='intro'||state=='plea')&&cut<=0){const f=MEL[mi%32];if(f){tone(f,0,.2,'square',.05);tone(f/2,0,.24,'triangle',.08)}
   if(mi%4==0)tone(BAS[(mi>>2)%8],0,.6,'sawtooth',.06);if(mi%4==2)noise(.06,.1,3000);if(mi%8==0)tone(90,40,.14,'sine',.22);mi++}setTimeout(music,165)}
 const GY=370;
 function mk(x,dir,col,hp){return{x,dir,col,hp,max:hp,y:0,vy:0,vx:0,atk:0,cd:0,guard:0,hit:0,stun:0,sup:0,fx:0}}
@@ -134,12 +140,14 @@ function aiCtl(){const c={},d=Math.abs(P.x-E.x);ai.t--;
   if(P.atk&&d<130&&Math.random()<.02+lvl*.015)c.g=1;
   return c}
 function update(){
-  if(state=='intro'){introT++;if(introT>=INTRO){$('controls').hidden=false;newGame()}return}
+  if(paused)return;
+  if(state=='intro'){introT++;if(introT>=INTRO){state='plea';pleaT=0;talkI=0;talkT=0;talk=[{w:2,t:'Cavalieri delle Stelle, aiutatemi!'},{w:2,t:'I Guardiani Dorati mi hanno chiusa in una bolla in cima alla montagna!'},{w:0,t:'Resisti, Principessa Stellina! Salgo subito a liberarti!'}];sfx('charge')}return}
+  if(state=='plea'){pleaT++;if(talk)talkStep();return}
   if(!P)return;conT++;
   sparks.forEach(s=>s.t--);sparks=sparks.filter(s=>s.t>0);cracks.forEach(c=>c.t--);cracks=cracks.filter(c=>c.t>0);if(flash>0)flash--;if(shake>0)shake--;
   [P,E].forEach(f=>{if(f.ko){f.ko++;f.x=Math.max(40,Math.min(760,f.x+f.kvx));f.vy+=.75;f.y+=f.vy;if(f.y>=0){f.y=0;f.vy=0;f.kvx*=.8}}});
   if(state!='play'){fl.forEach(f=>f.t--);fl=fl.filter(f=>f.t>0);return}
-  if(talk){talkT++;const d=talk[talkI],n=d.t.length/1.1;if(talkT<n&&talkT%3==0)tone(d.w?150:420,0,.04,'square',.035);if(talkT>n+110)talkT>0&&(talkI<talk.length-1?(talkI++,talkT=0):endTalk());return}
+  if(talk){talkStep();return}
   if(cut>0){cut--;return}
   if(stop>0){stop--;return}
   const ip=inp();E.dir=P.x>E.x?1:-1;P.dir=E.x>P.x?1:-1;
@@ -237,25 +245,42 @@ function intro(now){const cx=VW/2,k=Math.max(0,Math.min(1,(introT-70)/(INTRO-170
   ctx.textAlign='center';ctx.font='italic '+(VW<560?21:28)+'px Impact,sans-serif';ctx.fillStyle='#ffc93c';ctx.fillText(cap,VW/2,90,bwd-40);
   if(Math.floor(now/500)%2){ctx.font='bold 14px sans-serif';ctx.lineWidth=4;ctx.strokeStyle='#14102e';ctx.fillStyle='rgba(12,8,44,.85)';ctx.fillRect(VW/2-90,H-36,180,26);ctx.fillStyle='#fff';ctx.fillText('Tocca per saltare ▶',VW/2,H-18)}
   if(introT>INTRO-25){ctx.fillStyle='rgba(255,255,255,'+(introT-(INTRO-25))/25+')';ctx.fillRect(0,0,VW,H)}}
+// ---- dopo l'intro: la principessa chiede aiuto ai cavalieri ----
+let pleaT=0;
+function plea(now){const cx=VW/2,py=424,sh=Math.sin(now/45)*2.5;
+  ctx.save();ctx.translate(cx,py-124);ctx.rotate(now/4000);for(let i=0;i<16;i++){ctx.rotate(Math.PI/8);ctx.fillStyle=i%2?'rgba(255,240,170,.17)':'rgba(140,190,255,.13)';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-48,-640);ctx.lineTo(48,-640);ctx.fill()}ctx.restore();
+  ctx.fillStyle='#231650';ctx.beginPath();ctx.moveTo(cx-330,H);ctx.lineTo(cx-150,py-22);ctx.lineTo(cx-40,py-4);ctx.lineTo(cx+120,py-18);ctx.lineTo(cx+330,H);ctx.fill();
+  ctx.fillStyle='#34226e';ctx.beginPath();ctx.moveTo(cx-330,H);ctx.lineTo(cx-150,py-22);ctx.lineTo(cx-100,H);ctx.fill();
+  princess(cx+sh,py,1.12);
+  for(let i=0;i<9;i++){const a=now/900+i*.7,r=150+Math.sin(now/300+i)*14;ctx.globalAlpha=.5+.5*Math.sin(now/200+i*2);star(cx+Math.cos(a)*r,py-124+Math.sin(a)*r*.9,5+i%3*2,i%2?'#fff':'#ffe9a0')}ctx.globalAlpha=1;
+  if(talk&&talk[talkI].w==2){const b=1+.08*Math.sin(now/110);[[-1,'AIUTO!'],[1,'AIUTO!']].forEach(([sd,tx],i)=>{if(i&&VW<560)return;ctx.save();ctx.translate(cx+sd*Math.min(250,VW/2-100),py-60-i*40);ctx.rotate(sd*.16);ctx.scale(b,b);ctx.font='italic 40px Impact,sans-serif';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=8;ctx.strokeStyle='#14102e';ctx.strokeText(tx,0,0);ctx.fillStyle='#ffc93c';ctx.fillText(tx,0,0);ctx.restore()})}
+  if(talk)drawTalk(now);
+  if(pleaT<20){ctx.fillStyle='rgba(255,255,255,'+(1-pleaT/20)+')';ctx.fillRect(0,0,VW,H)}}
+function talkStep(){talkT++;const d=talk[talkI],n=d.t.length/1.1;if(talkT<n&&talkT%3==0)tone(d.w==1?150:d.w==2?760:420,0,.04,d.w==2?'triangle':'square',d.w==2?.07:.035);if(talkT>n+110){if(talkI<talk.length-1){talkI++;talkT=0}else endTalk()}}
+// ---- pausa ----
+let paused=false;
+function setPause(v){if(v&&!['intro','plea','play','next'].includes(state))return;paused=v;$('pauseO').hidden=!v;if(v){for(const k in keys)keys[k]=0;for(const k in pad)pad[k]=0}}
+function goHome(){paused=false;talk=null;cut=0;state='menu';$('pauseO').hidden=true;$('controls').hidden=true;$('end').hidden=true;$('start').hidden=false}
 // ---- dialogo di sfida prima di ogni incontro ----
 const CHALL=['Fermo lì! Nessuno supera il primo tempio!','Sono forte come una montagna. Prova a spostarmi!','Credi che io sia da solo? Valgo per due!','Le mie chele non lasciano scappare nessuno!','Senti il mio ruggito? Tremano anche le stelle!','Chiudo gli occhi e ti batto lo stesso.','Ho pesato la tua forza: è troppo poca!','Attento al mio pungiglione, ragazzino!','La mia freccia non sbaglia mai il bersaglio!','Le mie corna tagliano anche il vento!','Ti trasformerò in un ghiacciolo!','Sei arrivato all\'ultimo tempio... ma qui finisce il tuo viaggio!'];
 const REPLY=['Devo liberare la Principessa Stellina. Fammi passare!','Sarai anche una montagna, ma io so scalare!','Uno o due non importa: le stelle sono con me!','Non scappo: io vado avanti!','Più ruggisci, più brucia la mia aura!','Allora non vedrai arrivare il mio colpo!','Pesa anche il mio coraggio: non finisce mai!','Parli troppo! In guardia!','E io non manco mai una promessa: passerò!','I miei amici credono in me. Non mi arrendo!','Il mio cuore è caldo: non si ghiaccia!','Ho salito tutti i gradini: non mi fermo adesso!'];
 let talk=null,talkI=0,talkT=0;
-function endTalk(){talk=null;msgT=110;sfx('gong');E.cd=50}
-function tap(){if(state=='intro'){if(introT>25)introT=Math.max(introT,INTRO-24)}
-  else if(talk&&state=='play'&&talkT>10){const n=talk[talkI].t.length/1.1;if(talkT<n)talkT=n;else if(talkI<talk.length-1){talkI++;talkT=0;sfx('sel')}else endTalk()}}
-addEventListener('pointerdown',e=>{if(!e.target.closest||!e.target.closest('.overlay,#mute'))tap()});addEventListener('keydown',e=>{if(!e.repeat)tap()});
+function endTalk(){if(state=='plea'){talk=null;$('controls').hidden=false;newGame();return}talk=null;msgT=110;sfx('gong');E.cd=50}
+function tap(){if(paused)return;if(state=='intro'){if(introT>25)introT=Math.max(introT,INTRO-24)}
+  else if(talk&&(state=='play'||state=='plea')&&talkT>10){const n=talk[talkI].t.length/1.1;if(talkT<n)talkT=n;else if(talkI<talk.length-1){talkI++;talkT=0;sfx('sel')}else endTalk()}}
+addEventListener('pointerdown',e=>{if(!e.target.closest||!e.target.closest('.overlay,#mute,#pause'))tap()});addEventListener('keydown',e=>{if(e.code=='KeyP'||e.code=='Escape'){setPause(!paused);return}if(!e.repeat)tap()});
 function wrap(t,mw){const L=[];let c='';t.split(' ').forEach(x=>{const n=c?c+' '+x:x;if(c&&ctx.measureText(n).width>mw){L.push(c);c=x}else c=n});if(c)L.push(c);return L}
 // vignetta a fumetti: primo piano di chi parla + fumetto con la coda
-function drawTalk(now){const d=talk[talkI],col=d.w?E.col:hero[0],nm=d.w?E.sign[3]+' ('+E.sign[0]+')':hero[5]+' il cavaliere '+hero[1];
+function drawTalk(now){const d=talk[talkI],W1=d.w==1,W2=d.w==2,col=W1?E.col:W2?'#4f8fe0':hero[0],nm=W1?E.sign[3]+' ('+E.sign[0]+')':W2?'Principessa Stellina':hero[5]+' il cavaliere '+hero[1];
   const nar=VW<560,z=nar?.4:.52,fw=230*z,cy=152,bh=nar?118:134,sl=d.w?-14:14,k=Math.min(1,talkT/6),fx=d.w?VW-fw-12+(1-k)*80:fw+12-(1-k)*80;
-  const face=d.w?['#e01818',0,0,0,0,0,0,shade(E.col,-.3)]:hero;
+  const face=W1?['#e01818',0,0,0,0,0,0,shade(E.col,-.3)]:W2?['#3f9fe6',0,0,0,0,0,0,'#7a4420']:hero;
   ctx.fillStyle='rgba(6,4,30,.45)';ctx.fillRect(0,0,VW,H);
   ctx.save();ctx.beginPath();ctx.moveTo(0,cy-bh/2+sl);ctx.lineTo(VW,cy-bh/2-sl);ctx.lineTo(VW,cy+bh/2-sl);ctx.lineTo(0,cy+bh/2+sl);ctx.closePath();ctx.clip();
   ctx.fillStyle=shade(col,-.3);ctx.fillRect(0,0,VW,H);
   for(let n=0;n<26;n++){const y=cy-90+((n*37)%180),x=((n*131+(d.w?-1:1)*talkT*9)%(VW+360)+VW+360)%(VW+360)-260;ctx.fillStyle=n%3==0?'rgba(255,255,255,.7)':n%3==1?shade(col,.4):shade(col,-.6);ctx.fillRect(x,y,150+(n%5)*50,2+(n%3)*2)}
-  ctx.save();ctx.translate(fx,cy);ctx.scale(z,z);eyes(0,0,face);
-  if(d.w){ctx.fillStyle='#f0c020';ctx.strokeStyle='#1f1d2b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-250,-125);ctx.lineTo(250,-125);ctx.lineTo(250,-92);ctx.lineTo(0,-70);ctx.lineTo(-250,-92);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,-92,14,0,7);ctx.fillStyle=E.col;ctx.fill();ctx.stroke()}
+  ctx.save();ctx.translate(fx,cy);ctx.scale(z,z);eyes(0,0,face,W2);
+  if(W2){for(let q=-5;q<=5;q++){ctx.save();ctx.translate(q*30,-66+Math.abs(q)*3);ctx.rotate(q*.22);ctx.fillStyle='#f2d04a';ctx.strokeStyle='#1f1d2b';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,20,8,0,0,7);ctx.fill();ctx.stroke();ctx.restore()}}
+  if(W1){ctx.fillStyle='#f0c020';ctx.strokeStyle='#1f1d2b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-250,-125);ctx.lineTo(250,-125);ctx.lineTo(250,-92);ctx.lineTo(0,-70);ctx.lineTo(-250,-92);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.arc(0,-92,14,0,7);ctx.fillStyle=E.col;ctx.fill();ctx.stroke()}
   ctx.restore();ctx.restore();
   ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,cy-bh/2+sl);ctx.lineTo(VW,cy-bh/2-sl);ctx.moveTo(0,cy+bh/2+sl);ctx.lineTo(VW,cy+bh/2-sl);ctx.stroke();
   // fumetto
@@ -265,7 +290,7 @@ function drawTalk(now){const d=talk[talkI],col=d.w?E.col:hero[0],nm=d.w?E.sign[3
   ctx.arcTo(bx+bw,by+bhh,bx,by+bhh,r);ctx.arcTo(bx,by+bhh,bx,by,r);
   if(!d.w){ctx.lineTo(bx,ty+12);ctx.lineTo(bx-26,ty+2);ctx.lineTo(bx,ty-12)}
   ctx.arcTo(bx,by,bx+bw,by,r);ctx.closePath();
-  ctx.fillStyle='rgba(20,16,46,.5)';ctx.save();ctx.translate(4,5);ctx.fill();ctx.restore();ctx.fillStyle=d.w?'#fff6d6':'#ffffff';ctx.fill();ctx.lineWidth=3.5;ctx.strokeStyle=ink;ctx.stroke();
+  ctx.fillStyle='rgba(20,16,46,.5)';ctx.save();ctx.translate(4,5);ctx.fill();ctx.restore();ctx.fillStyle=W1?'#fff6d6':W2?'#eef6ff':'#ffffff';ctx.fill();ctx.lineWidth=3.5;ctx.strokeStyle=ink;ctx.stroke();
   // targhetta col nome
   ctx.font='italic bold '+(nar?12:15)+'px sans-serif';const nw=Math.min(bw-24,ctx.measureText(nm).width+24),nx=d.w?bx+bw-nw-14:bx+16;
   ctx.beginPath();ctx.moveTo(nx+6,by-12);ctx.lineTo(nx+nw+6,by-12);ctx.lineTo(nx+nw-6,by+10);ctx.lineTo(nx-6,by+10);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=ink;ctx.stroke();
@@ -282,7 +307,9 @@ function draw0(){
   ctx.beginPath();ctx.rect(0,0,VW,H);ctx.clip();
   const now=Date.now();
   sky(now);
+  {const sp=!['intro','plea','play','next'].includes(state);if($('pause').hidden!=sp)$('pause').hidden=sp}
   if(state=='intro'){intro(now);return}
+  if(state=='plea'){plea(now);return}
   if(P){const sx=shake?(Math.random()-.5)*shake:0;ctx.save();ctx.translate(sx-camX,0);
     // costellazione del guardiano: si accende una stella alla volta
     if(E&&E.sign){const cp=consPts(SIGNS.indexOf(E.sign)),n=Math.min(cp.length,Math.floor(conT/9)),al=E.ko?Math.max(0,1-E.ko/40):1;
@@ -339,14 +366,15 @@ function draw0(){
       if(tt>8){const z=1+Math.max(0,(16-tt)/8)*.6;ctx.save();ctx.translate(VW/2,cy+118);ctx.scale(z,z);ctx.rotate(-.04);ctx.textAlign='center';ctx.lineJoin='round';ctx.font='italic '+(VW<560?38:52)+'px Impact,sans-serif';ctx.lineWidth=9;ctx.strokeStyle='#14102e';ctx.strokeText(hero[6]+'!',0,0,VW-40);ctx.lineWidth=3;ctx.strokeStyle=hero[0];ctx.strokeText(hero[6]+'!',0,0,VW-40);ctx.fillStyle='#fff6c0';ctx.fillText(hero[6]+'!',0,0,VW-40);ctx.restore()}}
   }}
 // occhi in primo piano (stile anime) per il super colpo
-function eyes(cx,cy,h){const ink='#1f1d2b',hc=h[7];
+function eyes(cx,cy,h,soft){const ink='#1f1d2b',hc=h[7];
   ctx.save();ctx.beginPath();ctx.moveTo(cx-170,cy-120);ctx.lineTo(cx+230,cy-120);ctx.lineTo(cx+170,cy+120);ctx.lineTo(cx-230,cy+120);ctx.closePath();ctx.clip();ctx.fillStyle='#f6cfa8';ctx.fillRect(cx-240,cy-120,480,240);
   ctx.fillStyle='#e3ae84';ctx.beginPath();ctx.moveTo(cx-6,cy-6);ctx.lineTo(cx+12,cy+58);ctx.lineTo(cx-6,cy+52);ctx.fill();
   [-1,1].forEach(s=>{const ex=cx+s*78,ey=cy+6;
     ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(ex-46,ey+8);ctx.quadraticCurveTo(ex-4*s,ey-42,ex+46,ey+4);ctx.quadraticCurveTo(ex,ey+30,ex-46,ey+8);ctx.fill();
     ctx.save();ctx.clip();ctx.fillStyle=shade(h[0],-.2);ctx.beginPath();ctx.ellipse(ex,ey-2,19,23,0,0,7);ctx.fill();ctx.fillStyle=shade(h[0],.35);ctx.beginPath();ctx.ellipse(ex,ey+8,13,10,0,0,7);ctx.fill();ctx.fillStyle=ink;ctx.beginPath();ctx.ellipse(ex,ey-2,8,11,0,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(ex-8,ey-10,6,7,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(ex+8,ey+7,3,0,7);ctx.fill();ctx.restore();
     ctx.strokeStyle=ink;ctx.lineWidth=7;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(ex-48,ey+9);ctx.quadraticCurveTo(ex-4*s,ey-42,ex+48,ey+4);ctx.stroke();ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ex+46,ey+4);ctx.quadraticCurveTo(ex,ey+30,ex-46,ey+8);ctx.stroke();
-    ctx.strokeStyle=shade(hc,-.35);ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(ex-s*52,ey-22);ctx.lineTo(ex+s*50,ey-52);ctx.stroke()});
+    ctx.strokeStyle=shade(hc,-.35);ctx.beginPath();if(soft){ctx.lineWidth=7;ctx.moveTo(ex-s*44,ey-56);ctx.quadraticCurveTo(ex,ey-52,ex+s*48,ey-40)}else{ctx.lineWidth=12;ctx.moveTo(ex-s*52,ey-22);ctx.lineTo(ex+s*50,ey-52)}ctx.stroke();
+    if(soft){ctx.fillStyle='rgba(255,130,150,.45)';ctx.beginPath();ctx.ellipse(ex+s*20,ey+62,34,16,0,0,7);ctx.fill();star(ex-12,ey+2,7,'#fff');ctx.fillStyle='#bfe6ff';ctx.strokeStyle='#4f8fe0';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ex+s*38,ey+22);ctx.quadraticCurveTo(ex+s*50,ey+44,ex+s*38,ey+48);ctx.quadraticCurveTo(ex+s*28,ey+44,ex+s*38,ey+22);ctx.fill();ctx.stroke()}});
   ctx.fillStyle=hc;ctx.strokeStyle=ink;ctx.lineWidth=3;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(cx-245,cy-125);for(let k=0;k<=11;k++){const x=cx-240+k*42;ctx.lineTo(x,cy-58+(k%3)*14);ctx.lineTo(x+22,cy-84)}ctx.lineTo(cx+245,cy-125);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
   ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx-170,cy-120);ctx.lineTo(cx-230,cy+120);ctx.moveTo(cx+230,cy-120);ctx.lineTo(cx+170,cy+120);ctx.stroke()}
 function bar(x,y,w,r,c,l,right){const s=7,pg=(a,b)=>{ctx.beginPath();ctx.moveTo(a+s,y);ctx.lineTo(b+s,y);ctx.lineTo(b-s,y+22);ctx.lineTo(a-s,y+22);ctx.closePath()};
@@ -513,6 +541,7 @@ let last=0,acc=0;
 function loop(ts){acc+=Math.min(50,ts-last);last=ts;while(acc>=16.67){update();acc-=16.67}draw();requestAnimationFrame(loop)}
 $('go').onclick=()=>{audioInit();if(AC&&AC.state=='suspended')AC.resume();if(!musicOn){musicOn=true;music()};sfx('gong');$('start').hidden=true;talk=null;introT=0;state='intro'};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊'};
+$('pause').onclick=()=>setPause(true);$('resume').onclick=()=>setPause(false);$('home').onclick=goHome;
 $('again').onclick=()=>{$('end').hidden=true;$('start').hidden=false};
 requestAnimationFrame(t=>{last=t;loop(t)});
 </script></body></html>
