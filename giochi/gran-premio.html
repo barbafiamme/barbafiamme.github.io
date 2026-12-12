@@ -188,6 +188,18 @@ const SHAPES={
   formula:{path(c){c.moveTo(30,74);c.lineTo(38,58);c.lineTo(100,54);c.lineTo(116,42);c.lineTo(140,42);c.lineTo(150,54);c.lineTo(198,62);c.lineTo(214,74);c.closePath()},
     win:null,wheels:[50,180],wy:78,rx:20,ry:22}
 };
+/* omino pilota (richiesta di Agostino: un omino dentro ogni macchina) */
+const DRIVER={sport:[131,38],wedge:[137,38],bubble:[138,35],muscle:[132,40],truck:[138,36],stock:[134,40],rally:[118,36],gt:[138,41],buggy:[118,38],formula:[128,38]};
+function driverSide(c,d){const [x,y]=DRIVER[d.shape];c.save();c.lineWidth=2;c.strokeStyle='#222';
+  c.fillStyle=d.accent;c.beginPath();c.arc(x,y,11,0,7);c.fill();c.stroke();
+  c.fillStyle='#ffd8b0';c.beginPath();c.ellipse(x+4.5,y+1,6.5,6,0,0,7);c.fill();c.lineWidth=1.5;c.stroke();
+  c.fillStyle='#222';c.beginPath();c.arc(x+7,y-.5,1.6,0,7);c.fill();
+  c.lineWidth=1.4;c.beginPath();c.arc(x+6,y+2,3,.3,1.6);c.stroke();
+  c.fillStyle='#fff';c.beginPath();c.arc(x-5,y-5,2.2,0,7);c.fill();c.restore()}
+const DRIVER_TOP={rosso:-6,cometa:4,viola:6,azzurro:5,rally:4,lime:6};
+function driverTop(c,d,x){c.save();c.fillStyle=d.accent;c.strokeStyle='#222';c.lineWidth=1.2;c.beginPath();c.arc(x,0,4.6,0,7);c.fill();c.stroke();
+  c.fillStyle='#2b3a55';c.beginPath();c.arc(x,0,4.6,-1.1,1.1);c.closePath();c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(x-1.8,-1.6,1,0,7);c.fill();c.restore()}
 function drawSide(c,d,w){const S=SHAPES[d.shape],s=w/220,A=d.accent;c.save();c.scale(s,s);c.lineJoin='round';c.lineCap='round';c.strokeStyle='#222';
   // rear spoilers / wings
   c.fillStyle=d.spoiler;
@@ -201,6 +213,7 @@ function drawSide(c,d,w){const S=SHAPES[d.shape],s=w/220,A=d.accent;c.save();c.s
   else if(d.id==='rally'){c.fillRect(28,16,22,6);c.fillRect(30,20,4,6)}
   else if(d.id==='cometa'){c.fillRect(10,40,26,7)}
   else if(d.id==='neve'){c.fillRect(22,36,6,30);c.fillRect(8,28,34,10)}
+  if(!S.win)driverSide(c,d);
   c.beginPath();S.path(c);c.fillStyle=d.body;c.fill();
   c.save();c.beginPath();S.path(c);c.clip();c.fillStyle=A;c.strokeStyle=A;
   if(d.id==='azzurro'){c.beginPath();c.moveTo(60,62);c.lineTo(110,62);c.lineTo(126,84);c.lineTo(60,84);c.fill()}
@@ -239,7 +252,7 @@ function drawSide(c,d,w){const S=SHAPES[d.shape],s=w/220,A=d.accent;c.save();c.s
   if(d.id==='rally'){c.fillStyle='#fff';rr(c,96,52,30,22,4);c.fill();c.lineWidth=2;c.strokeStyle='#222';c.stroke();c.fillStyle='#e0262b';c.font='bold 18px '+DF();c.fillText('8',111,70);
     c.fillStyle='#fff';c.strokeStyle='#222';c.lineWidth=2;[[60,34],[76,34]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,5,0,7);c.fill();c.stroke()})}
   if(d.id==='cometa'){c.fillStyle='#d62828';c.beginPath();c.arc(84,56,13,0,7);c.fill();c.lineWidth=2.5;c.strokeStyle='#222';c.stroke();c.fillStyle='#fff';c.font='bold 16px '+DF();c.fillText('5',84,62)}
-  if(S.win){c.beginPath();S.win(c);c.fillStyle='#e9f6ff';c.fill();c.lineWidth=2.5;c.strokeStyle='#222';c.stroke()}
+  if(S.win){c.beginPath();S.win(c);c.fillStyle='#e9f6ff';c.fill();c.save();c.beginPath();S.win(c);c.clip();driverSide(c,d);c.restore();c.beginPath();S.win(c);c.lineWidth=2.5;c.strokeStyle='#222';c.stroke()}
   const rim=d.wheel==='#2a2a2a'?'#b9bcc6':d.wheel;
   S.wheels.forEach(x=>{c.fillStyle='#161616';c.beginPath();c.ellipse(x,S.wy,S.rx,S.ry,0,0,7);c.fill();c.lineWidth=4;c.strokeStyle='#000';c.stroke();
     c.fillStyle=rim;c.beginPath();c.ellipse(x,S.wy,S.rx*.58,S.ry*.58,0,0,7);c.fill();c.lineWidth=2;c.strokeStyle='#000';c.stroke();
@@ -312,6 +325,8 @@ function drawTop(c,car){const d=car.d,A=d.accent,sh=d.shape;c.save();c.translate
   if(d.id==='rally'){c.fillStyle='#fff';rr(c,-14,-5,10,10,2);c.lineWidth=1.2;c.strokeStyle='#222';c.fill();c.stroke();c.fill();c.fillStyle=A;c.font='bold 9px sans-serif';c.fillText('8',-9,0.5);
     c.fillStyle='#fff';c.beginPath();c.arc(19,-7,2.2,0,7);c.arc(19,7,2.2,0,7);c.fill()}
   if(d.id==='cometa'){c.fillStyle='#d62828';c.beginPath();c.arc(-8,0,6,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='bold 9px sans-serif';c.fillText('5',-8,0.5)}
+  
+  driverTop(c,d,DRIVER_TOP[d.id]??(sh==='formula'?0:sh==='truck'?6:sh==='bubble'?-1:2));
   c.restore()}
 
 /* ---------- roster UI ---------- */
