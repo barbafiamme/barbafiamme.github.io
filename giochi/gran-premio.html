@@ -196,10 +196,7 @@ function driverSide(c,d){const [x,y]=DRIVER[d.shape];c.save();c.lineWidth=2;c.st
   c.fillStyle='#222';c.beginPath();c.arc(x+7,y-.5,1.6,0,7);c.fill();
   c.lineWidth=1.4;c.beginPath();c.arc(x+6,y+2,3,.3,1.6);c.stroke();
   c.fillStyle='#fff';c.beginPath();c.arc(x-5,y-5,2.2,0,7);c.fill();c.restore()}
-const DRIVER_TOP={rosso:-6,cometa:4,viola:6,azzurro:5,rally:4,lime:6};
-function driverTop(c,d,x){c.save();c.fillStyle=d.accent;c.strokeStyle='#222';c.lineWidth=1.2;c.beginPath();c.arc(x,0,4.6,0,7);c.fill();c.stroke();
-  c.fillStyle='#2b3a55';c.beginPath();c.arc(x,0,4.6,-1.1,1.1);c.closePath();c.fill();
-  c.fillStyle='#fff';c.beginPath();c.arc(x-1.8,-1.6,1,0,7);c.fill();c.restore()}
+/* dall'alto l'omino non si vede (richiesta di Agostino) */
 function drawSide(c,d,w){const S=SHAPES[d.shape],s=w/220,A=d.accent;c.save();c.scale(s,s);c.lineJoin='round';c.lineCap='round';c.strokeStyle='#222';
   // rear spoilers / wings
   c.fillStyle=d.spoiler;
@@ -325,8 +322,6 @@ function drawTop(c,car){const d=car.d,A=d.accent,sh=d.shape;c.save();c.translate
   if(d.id==='rally'){c.fillStyle='#fff';rr(c,-14,-5,10,10,2);c.lineWidth=1.2;c.strokeStyle='#222';c.fill();c.stroke();c.fill();c.fillStyle=A;c.font='bold 9px sans-serif';c.fillText('8',-9,0.5);
     c.fillStyle='#fff';c.beginPath();c.arc(19,-7,2.2,0,7);c.arc(19,7,2.2,0,7);c.fill()}
   if(d.id==='cometa'){c.fillStyle='#d62828';c.beginPath();c.arc(-8,0,6,0,7);c.fill();c.stroke();c.fillStyle='#fff';c.font='bold 9px sans-serif';c.fillText('5',-8,0.5)}
-  
-  driverTop(c,d,DRIVER_TOP[d.id]??(sh==='formula'?0:sh==='truck'?6:sh==='bubble'?-1:2));
   c.restore()}
 
 /* ---------- roster UI ---------- */
