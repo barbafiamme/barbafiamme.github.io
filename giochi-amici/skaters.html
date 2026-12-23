@@ -23,7 +23,7 @@ h2{font-size:clamp(26px,6vw,36px)}
 .ctl{pointer-events:auto;width:150px;height:96px;border-radius:26px;border:3px solid var(--ink);background:#d9df4a;font-family:var(--display);font-size:20px;color:var(--ink);box-shadow:4px 4px 0 var(--ink);cursor:pointer;touch-action:none}
 .ctl span{display:block;font-size:34px;line-height:1}
 .ctl.on{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);filter:brightness(.9)}
-.pick{display:flex;gap:10px;flex-wrap:wrap}.ch{flex:1 1 140px;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--body);font-weight:800;font-size:16px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px;cursor:pointer;color:var(--ink);box-shadow:3px 3px 0 var(--ink)}.ch canvas{width:96px;height:96px}.ch[aria-pressed="true"]{background:#d6e9ff;outline:4px solid #2f7bff;outline-offset:1px}
+.pick{display:flex;gap:10px}.ch{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--body);font-weight:800;font-size:16px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 4px;cursor:pointer;color:var(--ink);box-shadow:3px 3px 0 var(--ink)}.ch canvas{width:96px;max-width:100%;height:auto}.ch[aria-pressed="true"]{background:#d6e9ff;outline:4px solid #2f7bff;outline-offset:1px}
 .big{font-family:var(--display);font-size:40px}
 @media (max-height:480px){.ctl{width:120px;height:70px;font-size:16px}.ctl span{font-size:22px}}
 </style></head><body>
@@ -67,7 +67,8 @@ const GY=()=>H-150*S-Math.min(40,H*.04),PX=()=>Math.max(80*S,Math.min(W*.27,300*
 // la bambina ha i colori del disegno di Nina
 const CHARS=[
  {id:'bambina',label:'La bambina',long:1,hair:'#6b3f3a',skin:'#f3c58f',shirt:'#1f6b47',pants:'#2b74c4',shoe:'#1fa58c',deck:'#6f6a70',wheel:'#d9df4a',eye:'#4d9ac0'},
- {id:'bambino',label:'Il bambino',long:0,hair:'#3b2a22',skin:'#e0a874',shirt:'#e8622c',pants:'#4a4f63',shoe:'#d6344a',deck:'#2b74c4',wheel:'#d9df4a',eye:'#5a3a20'}];
+ {id:'bambino',label:'Il bambino',long:0,hair:'#3b2a22',skin:'#e0a874',shirt:'#e8622c',pants:'#4a4f63',shoe:'#d6344a',deck:'#2b74c4',wheel:'#d9df4a',eye:'#5a3a20'},
+ {id:'omino',label:"L'omino",long:0,cap:'#ffc93c',hair:'#d9702b',skin:'#f8d6b3',shirt:'#7a4fc0',pants:'#2f8f7a',shoe:'#2b74c4',deck:'#d6344a',wheel:'#fffdf6',eye:'#2f7d4f'}];
 let P=CHARS[0];try{P=CHARS.find(c=>c.id===localStorage.getItem('skaters-ch'))||P}catch(e){}
 let st='ready',t=0,far=0,speed=0,score=0,rocks,stars,fx,pl,nextR,nextS,jumped,hits,endT=0,shownAt=0,last=0,sway=0;
 function reset(){t=0;far=0;speed=300;score=0;rocks=[];stars=[];fx=[];nextR=1.6;nextS=2.4;jumped=hits=0;endT=0;pl={y:0,vy:0,n:0,rot:0,spin:0,hurt:0};hud()}
@@ -145,10 +146,15 @@ function skater(c,x,y,s,C,o){c.save();c.translate(x,y);c.scale(s,s);c.lineJoin=c
   // collo e maglietta
   c.fillStyle=C.skin;c.fillRect(-4,-102,8,10);c.fillStyle=C.shirt;rr(c,-17,-95,34,35,5);c.fill();c.stroke();
   if(C.long){c.fillStyle='#f4efe9';c.beginPath();c.arc(0,-81,8.5,0,7);c.fill();c.fillRect(-4.5,-75,9,7);c.fillStyle=C.shirt;c.beginPath();c.ellipse(-3.2,-82,2.1,2.7,0,0,7);c.ellipse(3.2,-82,2.1,2.7,0,0,7);c.fill();c.strokeStyle=C.shirt;c.lineWidth=1.4;c.beginPath();c.arc(0,-76,3.2,.2,Math.PI-.2);c.stroke();c.strokeStyle=INK;c.lineWidth=2.5}
+  else if(C.cap){c.fillStyle='#ffe27a';c.beginPath();for(const [a,b] of[[3,-91],[-8,-76],[-1,-76],[-4,-65],[8,-81],[1,-81]])c.lineTo(a,b);c.closePath();c.fill();c.lineWidth=1.4;c.stroke();c.lineWidth=2.5}
   else star(c,0,-78,10,'#ffe27a');
   // testa
   c.fillStyle=C.skin;c.beginPath();c.ellipse(0,-117,17,18.5,0,0,7);c.fill();c.stroke();
   c.fillStyle=C.hair;c.beginPath();if(C.long){c.moveTo(-19,-112);c.bezierCurveTo(-24,-146,24,-146,19,-112);c.quadraticCurveTo(15,-128,1,-133);c.quadraticCurveTo(-14,-128,-19,-112)}else{c.moveTo(-18,-118);c.bezierCurveTo(-24,-146,22,-150,18,-118);c.lineTo(11,-126);c.lineTo(5,-121);c.lineTo(-2,-127);c.lineTo(-9,-121)}c.closePath();c.fill();c.stroke();
+  // cappellino con la visiera e ricci (l'omino)
+  if(C.cap){for(const d of[-1,1])for(const [a,b] of[[17,-121],[19,-114]]){c.fillStyle=C.hair;c.beginPath();c.arc(d*a,b,4.5,0,7);c.fill();c.stroke()}
+    c.fillStyle=C.cap;c.beginPath();c.moveTo(-20,-125);c.bezierCurveTo(-21,-150,21,-150,20,-125);c.closePath();c.fill();c.stroke();
+    c.fillStyle=C.deck;rr(c,-4,-129,34,6,3);c.fill();c.stroke();c.beginPath();c.arc(0,-145,3,0,7);c.fill();c.stroke()}
   for(const d of[-1,1]){c.fillStyle='#fff';c.beginPath();c.ellipse(d*6.5+1,-117,4.6,3.8,0,0,7);c.fill();c.lineWidth=1.4;c.stroke();c.fillStyle=C.eye;c.beginPath();c.arc(d*6.5+2,-117,2.7,0,7);c.fill();c.fillStyle=INK;c.beginPath();c.arc(d*6.5+2,-117,1.3,0,7);c.fill()}
   c.fillStyle='#d6455a';c.lineWidth=1.6;c.beginPath();if(o.hurt)c.ellipse(1,-106,3,3.6,0,0,7);else{c.moveTo(-6,-108);c.quadraticCurveTo(1,-106,8,-108);c.quadraticCurveTo(1,-98,-6,-108)}c.closePath();c.fill();c.stroke();
   c.restore()}
