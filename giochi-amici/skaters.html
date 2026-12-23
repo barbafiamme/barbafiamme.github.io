@@ -39,7 +39,7 @@ h2{font-size:clamp(26px,6vw,36px)}
 </div>
 <div class="overlay" id="start"><div class="panel">
   <h1><span>Skaters</span></h1>
-  <p>Scendi dalla <b>rampa</b>, attraversa lo <b>skate park</b> col casco in testa e salta gli ostacoli. Alla fine c'è un'altra rampa: voli oltre il <b>traguardo</b> e hai vinto!</p>
+  <p>Scendi dalla <b>rampa</b>, attraversa lo <b>skate park</b> col casco in testa e salta gli ostacoli. Alla fine ci sono <b>tre rampe sempre più grandi</b>: voli oltre il <b>traguardo</b> e hai vinto!</p>
   <p><b>Chi va sullo skateboard?</b></p>
   <div class="pick" id="pick"></div>
   <ul>
@@ -76,6 +76,13 @@ const CHARS=[
 let P=CHARS[0];try{P=CHARS.find(c=>c.id===localStorage.getItem('skaters-ch'))||P}catch(e){}
 // rampe: una in discesa alla partenza, una per il salto finale (misure in unità di strada)
 const R0=120,RA=110,RB=410,R1=105,RL=240;let fin=null,flown=0;
+// gran finale: dopo la rampa del salto ne arrivano due molto più grandi (gap = strada prima della rampa, ap = quanto si vola in alto)
+const SALTI=[{gap:0,w:RL,h:R1,col:'#f0b35e',volo:'Che volo!'},
+ {gap:680,w:500,h:230,ap:130,col:'#ff8a5c',txt:'Rampa grande!',volo:'Che volo! +10'},
+ {gap:640,w:680,h:330,ap:160,col:'#a88be0',txt:'Rampa gigante!',volo:'Super volo! +10'}];
+// nel finale lo sguardo sale insieme allo skater, così sulle rampe grandi si vede sempre
+let camK=0;
+function cam(){if(!fin)return 0;const x=78+Math.min(20,H*.03)-(GY()+pl.y-190*S)+50*S,q=100*S;return camK*(x<=0?0:x<q?x*x/(2*q):x-q/2)}
 // rampe dentro il parco, tutte diverse: h = altezza, f(u) = forma da 0 a 1 (il trampolino fa volare)
 const liscio=u=>(1-Math.cos(Math.min(1,Math.max(0,u))*Math.PI))/2;
 const RAMPE={trampolino:{w:200,h:74,col:'#5aa2ea',txt:'Che salto! +5',f:u=>u*u},
@@ -83,7 +90,7 @@ const RAMPE={trampolino:{w:200,h:74,col:'#5aa2ea',txt:'Che salto! +5',f:u=>u*u},
  onde:{w:430,h:46,col:'#4cc3ae',txt:'Che onde! +5',f:u=>Math.sin(u*2*Math.PI)**2}};
 let parco=[],mazzo=[],giro=0;
 function hAt(d){if(d<RA)return R0;if(d<RB)return R0*(1+Math.cos((d-RA)/(RB-RA)*Math.PI))/2;
-  if(fin&&d>=fin.a&&d<fin.b){const u=(d-fin.a)/RL;return R1*u*u}
+  if(fin)for(const q of fin.salti)if(d>=q.a&&d<q.b){const u=(d-q.a)/q.w;return q.h*u*u}
   for(const q of parco)if(d>=q.a&&d<q.b)return q.h*q.f((d-q.a)/q.w);return 0}
 // ostacoli dello skate park; su quelli con "su" si può atterrare e scivolare
 const OST={roccia:{w:54,h:38},roccione:{w:74,h:50},coni:{w:62,h:40},gomme:{w:56,h:44},muretto:{w:170,h:36,su:1},corrimano:{w:210,h:42,su:1}};
@@ -92,7 +99,7 @@ function pesca(){if(!sacco.length){sacco=Object.keys(OST);for(let i=sacco.length
 // altezza del muretto o del corrimano sotto lo skateboard (0 = niente)
 function sopra(){const px=PX();for(const r of rocks)if(r.su&&!r.hit&&Math.abs(r.x-px)<(r.w/2+16)*S&&pl.y<=-(r.h-12)*S)return r;return null}
 let st='ready',t=0,far=0,speed=0,score=0,rocks,stars,fx,pl,nextR,nextS,jumped,hits,endT=0,shownAt=0,last=0,sway=0,ferma=false;
-function reset(){t=0;far=0;speed=90;score=0;fin=null;flown=0;rocks=[];stars=[];fx=[];nextR=1.6;nextS=2.4;jumped=hits=0;endT=0;pl={y:-R0*S,vy:0,tilt:0,n:0,rot:0,spin:0,hurt:0,su:0};sacco=[];parco=[];mazzo=[];giro=0;hud()}
+function reset(){t=0;far=0;speed=90;score=0;fin=null;flown=0;camK=0;rocks=[];stars=[];fx=[];nextR=1.6;nextS=2.4;jumped=hits=0;endT=0;pl={y:-R0*S,vy:0,tilt:0,n:0,rot:0,spin:0,hurt:0,su:0};sacco=[];parco=[];mazzo=[];giro=0;hud()}
 // in cima alla rampa lo skateboard sta fermo finché non si preme il pulsante
 function attesa(si){ferma=si;$('bI').textContent=si?'⤵':'⤴';$('bT').textContent=si?'SCENDI':'SALTA';$('bJ').classList.toggle('via',si)}
 function scendi(){if(performance.now()-shownAt<350)return;attesa(false);say('Si parte!','#1f6b47',W/2,H*.3,1)}
@@ -101,13 +108,13 @@ function say(txt,col,x,y,big){fx.push({txt,col,x,y,big,t:0})}
 function start(){if(performance.now()-shownAt<700)return;reset();speed=0;attesa(true);st='play';shownAt=performance.now();$('start').hidden=$('end').hidden=true;$('hud').hidden=$('controls').hidden=false;last=performance.now()}
 function finish(){st='over';shownAt=performance.now();$('hud').hidden=$('controls').hidden=true;
   $('endT').textContent=hits===0?'Giro perfetto!':'Hai vinto!';
-  $('endP').textContent='Che volo dalla rampa! Hai saltato '+jumped+(jumped===1?' ostacolo':' ostacoli')+' e hai fatto '+score+' punti. '+(hits===0?'Non hai sbattuto nemmeno una volta!':'Rigioca: ne salterai ancora di più!');
+  $('endP').textContent='Che volo dalla rampa gigante! Hai saltato '+jumped+(jumped===1?' ostacolo':' ostacoli')+' e hai fatto '+score+' punti. '+(hits===0?'Non hai sbattuto nemmeno una volta!':'Rigioca: ne salterai ancora di più!');
   $('end').hidden=false;$('end').scrollTop=0;
   if(window.Classifica)Classifica.mount($('board'),'skaters',score)}
 $('go').onclick=start;$('again').onclick=start;
 function jump(){if(st!=='play'&&st!=='ending')return;
   if(ferma){scendi();return}
-  if(flown){if(pl.n===1){pl.n=2;pl.spin=1}return} // nel volo finale: solo giravolta
+  if(flown){if(pl.n===1){pl.n=2;pl.spin=1}return} // nei voli finali: solo giravolta
   if(st!=='play'||(fin&&fin.a-far<380))return;    // qui si prende la rincorsa
   if(pl.n===0){pl.vy=-830*S;pl.n=1}
   else if(pl.n===1){pl.vy=Math.min(pl.vy,-520*S);pl.n=2;pl.spin=1}}
@@ -121,14 +128,16 @@ addEventListener('keydown',e=>{const k=e.key===' '||e.key==='ArrowUp'||e.key==='
   if(e.target.closest&&e.target.closest('button,input'))return;
   if((e.key==='Enter'||e.key===' ')&&!e.repeat){const b=!$('start').hidden?$('go'):!$('end').hidden?$('again'):null;if(b){e.preventDefault();b.click()}}});
 function physics(dt){
-  if(fin&&!flown&&far>=fin.b){flown=1;if(pl.n===0){const ap=Math.max(90,Math.min(230,GY()/S-175-R1));pl.n=1;pl.y=-R1*S;pl.vy=-Math.sqrt(4600*ap)*S;say('Che volo!','#7a4fc0',W*.6,H*.4,1)}}
+  const sl=fin&&fin.salti[flown];
+  if(sl&&sl.txt&&!sl.detto&&far>sl.a-150){sl.detto=1;say(sl.txt,'#1f6b47',W/2,H*.3,1)}
+  if(sl&&far>=sl.b){flown++;if(sl.txt)score+=10;if(pl.n===0){const ap=sl.ap||Math.max(90,Math.min(230,GY()/S-175-R1));pl.n=1;pl.y=-sl.h*S;pl.vy=-Math.sqrt(4600*ap)*S;say(sl.volo,'#7a4fc0',W*.55,H*.72,1)}}
   for(const q of parco)if(!q.done&&far>=q.b){q.done=1;score+=5;say(q.txt,'#7a4fc0',PX()+40*S,GY()-215*S);
     if(q.k==='trampolino'&&pl.n===0){const ap=Math.max(50,Math.min(115,GY()/S-175-q.h));pl.n=1;pl.y=-q.h*S;pl.vy=-Math.sqrt(4600*ap)*S}}
   const so=sopra(),fl=so?-so.h*S:-hAt(far)*S;
   if(pl.su&&!so&&pl.n===0){pl.n=1;pl.vy=0} // finito il muretto si scende giù
   pl.su=so?so.h:0;
   if(pl.n===0){pl.y=fl;pl.vy=0}else{pl.vy+=2300*S*dt;pl.y+=pl.vy*dt;if(pl.y>=fl){pl.y=fl;pl.vy=0;pl.n=0;pl.rot=0;pl.spin=0;if(so&&!so.sci){so.sci=1;score+=5;say('Scivolata! +5','#7a4fc0',PX()+30*S,GY()-190*S)}}}
-  const tl=pl.n===0?-Math.atan((hAt(far+4)-hAt(far-4))/8):0;if((!fin||far<fin.b-5||flown)&&!parco.some(q=>q.k==='trampolino'&&far>q.b-5&&far<q.b))pl.tilt+=(tl-pl.tilt)*Math.min(1,dt*(pl.n?4:18));
+  const tl=pl.n===0?-Math.atan((hAt(far+4)-hAt(far-4))/8):0;if(!(fin&&fin.salti.some(q=>far>q.b-5&&far<q.b))&&!parco.some(q=>q.k==='trampolino'&&far>q.b-5&&far<q.b))pl.tilt+=(tl-pl.tilt)*Math.min(1,dt*(pl.n?4:18));
   if(pl.spin>0){pl.rot=(1-pl.spin)*Math.PI*2;pl.spin=Math.max(0,pl.spin-dt/.45)}else pl.rot=0;
   if(pl.hurt>0)pl.hurt-=dt}
 function update(dt){
@@ -144,15 +153,16 @@ function update(dt){
     if(!r.done&&r.x<px-(r.w/2+14)*S){r.done=1;if(!r.hit){jumped++;score+=10;say('+10','#1f6b47',px,GY()+pl.y-160*S)}}}
   for(const s of stars){s.x-=v*dt;s.p+=dt*4;if(!s.got&&Math.abs(s.x-px)<42*S&&Math.abs(s.y*S+pl.y-75*S)<80*S){s.got=1;score+=5;say('+5 ★','#c07a00',s.x,GY()-s.y*S)}}
   rocks=rocks.filter(r=>r.x>-140*S);stars=stars.filter(s=>!s.got&&s.x>-50*S);parco=parco.filter(q=>q.b>far-px/S-60);hud();
-  if(t>=TURNO&&!fin){const a=far+Math.max(400,(W-px)/S+60);fin={a,b:a+RL,f:a+RL+230};say('Rampa finale!','#1f6b47',W/2,H*.3,1)}
+  if(t>=TURNO&&!fin){const a=far+Math.max(400,(W-px)/S+60);let e=a;const salti=SALTI.map(o=>{const q={...o,a:e+o.gap,b:e+o.gap+o.w};e=q.b;return q});fin={a,salti,f:e+300};say('Gran finale!','#1f6b47',W/2,H*.3,1)}
+  if(fin)camK=Math.min(1,camK+dt*2);
   if(fin&&far>=fin.f){st='ending';endT=0;score+=20;rocks=[];stars=[];hud();say('Traguardo! +20','#1f6b47',W*.6,H*.48,1)}}
 function ending(dt){endT+=dt;speed*=Math.pow(.35,dt);far+=speed*dt;if(pl.n===0&&endT>.3&&endT<1.7){pl.vy=-480*S;pl.n=3}physics(dt);if(endT>2.6)finish()}
 // ---------- disegno ----------
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 const mod=(a,b)=>((a%b)+b)%b,CASE=['#f6b7a0','#f5dd8a','#a9d8b8','#c7b8e8','#f2a7bd'];
 function bg(){const gy=GY();let g=cx.createLinearGradient(0,0,0,gy);g.addColorStop(0,'#8fd0ee');g.addColorStop(1,'#eaf7f2');cx.fillStyle=g;cx.fillRect(0,0,W,H);
-  cx.fillStyle='#ffe27a';cx.beginPath();cx.arc(W*.78,H*.2,40*S,0,7);cx.fill();
-  cx.fillStyle='#fff';for(let i=0;i<4;i++){const x=mod(i*W*.42-far*.05*S,W*1.6)-W*.25,y=H*(.16+.08*(i%3));cx.beginPath();cx.ellipse(x,y,46*S,15*S,0,0,7);cx.ellipse(x+14*S,y-12*S,24*S,17*S,0,0,7);cx.fill()}
+  const su=cam()*.75;cx.fillStyle='#ffe27a';cx.beginPath();cx.arc(W*.78,H*.2-su,40*S,0,7);cx.fill();
+  cx.fillStyle='#fff';for(let i=0;i<4;i++){const x=mod(i*W*.42-far*.05*S,W*1.6)-W*.25,y=H*(.16+.08*(i%3))-su;cx.beginPath();cx.ellipse(x,y,46*S,15*S,0,0,7);cx.ellipse(x+14*S,y-12*S,24*S,17*S,0,0,7);cx.fill()}
   // case
   const hw=130*S,o=far*.25*S,i0=Math.floor(o/hw);cx.lineWidth=2.5;cx.strokeStyle='rgba(31,29,43,.45)';
   for(let i=i0-1;i*hw-o<W+hw;i++){const k=mod(i,5),x=i*hw-o,h=(120+mod(i*37,70))*S,w=hw*.8,y=gy-24*S-h;
@@ -235,22 +245,23 @@ function decora(q,X,gy){cx.lineCap='round';
   else if(q.k==='ponte'){cx.strokeStyle='#fffdf6';cx.lineWidth=9*S;for(let d=-60;d<q.w;d+=38){cx.beginPath();cx.moveTo(X(q.a+d),gy+4*S);cx.lineTo(X(q.a+d+62),gy-62*S);cx.stroke()}star(cx,X(q.a+q.w/2),gy-26*S,19*S,'#ffe27a');cx.strokeStyle=INK;cx.lineWidth=2.5;cx.stroke()}
   else for(const m of[.25,.75])for(let j=0;j<3;j++){cx.fillStyle=['#fffdf6','#ffc93c','#d6455a'][j];cx.beginPath();cx.arc(X(q.a+q.w*m),gy,(31-j*10)*S,0,7);cx.fill()}}
 function ramps(){const gy=GY(),px=PX(),X=d=>px+(d-far)*S;
-  const list=[[RA-520,RB,'#f0b35e']];if(fin)list.push([fin.a,fin.b-.01,'#f0b35e']);for(const q of parco)list.push([q.a,q.b-.01,q.col,q]);
-  for(const [a,b,col,q] of list){if(X(b)<-20||X(a)>W+20)continue;
+  const list=[[RA-520,RB,'#f0b35e']];if(fin)for(const q of fin.salti)list.push([q.a,q.b-.01,q.col,null,q]);for(const q of parco)list.push([q.a,q.b-.01,q.col,q]);
+  for(const [a,b,col,q,sl] of list){const alta=sl?sl.h:R0;if(X(b)<-20||X(a)>W+20)continue;
     const top=()=>{for(let i=0;i<=40;i++){const d=a+(b-a)*i/40;cx.lineTo(X(d),gy-hAt(d)*S)}};
     cx.save();cx.lineJoin='round';cx.beginPath();cx.moveTo(X(a),gy+4*S);top();cx.lineTo(X(b),gy+4*S);cx.closePath();cx.fillStyle=col;cx.fill();cx.strokeStyle=INK;cx.lineWidth=3;cx.stroke();cx.save();cx.clip();
-    if(q)decora(q,X,gy);else{cx.strokeStyle='rgba(120,66,20,.4)';cx.lineWidth=2.5*S;for(let y=22;y<R0;y+=24){cx.beginPath();cx.moveTo(X(a),gy-y*S);cx.lineTo(X(b),gy-y*S);cx.stroke()}
-    for(let d=a+40;d<b;d+=80){cx.beginPath();cx.moveTo(X(d),gy);cx.lineTo(X(d),gy-R0*S);cx.stroke()}}
+    if(q)decora(q,X,gy);else{cx.strokeStyle='rgba(120,66,20,.4)';cx.lineWidth=2.5*S;for(let y=22;y<alta;y+=24){cx.beginPath();cx.moveTo(X(a),gy-y*S);cx.lineTo(X(b),gy-y*S);cx.stroke()}
+    for(let d=a+40;d<b;d+=80){cx.beginPath();cx.moveTo(X(d),gy);cx.lineTo(X(d),gy-alta*S);cx.stroke()}}
     cx.restore();cx.beginPath();top();cx.strokeStyle=INK;cx.lineWidth=11*S;cx.stroke();cx.strokeStyle=q?'#fffdf6':'#d9df4a';cx.lineWidth=6*S;cx.stroke();
-    if(fin&&a===fin.a){star(cx,X(b-46),gy-27*S,17*S,'#fffdf6');cx.strokeStyle=INK;cx.lineWidth=2.5;cx.stroke()}cx.restore()}}
+    if(sl){const k=sl.h/R1;star(cx,X(b-46*k),gy-27*k*S,17*k*S,'#fffdf6');cx.strokeStyle=INK;cx.lineWidth=2.5;cx.stroke()}cx.restore()}}
 function flag(){if(!fin)return;const x=PX()+(fin.f-far)*S;if(x>W+120*S||x<-160*S)return;const y=GY(),h=230*S;cx.save();cx.strokeStyle=INK;cx.lineWidth=3;cx.fillStyle='#fffdf6';
   cx.fillRect(x-5*S,y-h,10*S,h);cx.strokeRect(x-5*S,y-h,10*S,h);const q=17*S;for(let i=0;i<6;i++)for(let j=0;j<3;j++){cx.fillStyle=(i+j)%2?INK:'#fffdf6';cx.fillRect(x+5*S+i*q,y-h+j*q+Math.sin(sway*4+i)*3*S,q+1,q+1)}cx.restore()}
-function draw(){bg();const gy=GY(),px=PX(),sh=Math.max(hAt(far),pl.su)*S;flag();ramps();
+function draw(){const cy=cam();cx.fillStyle='#8fd0ee';cx.fillRect(0,0,W,H);cx.save();cx.translate(0,cy);bg();const gy=GY(),px=PX(),sh=Math.max(hAt(far),pl.su)*S;flag();ramps();
   for(const s of stars){const y=gy-s.y*S+Math.sin(s.p)*5*S;star(cx,s.x,y,17*S,'#ffc93c');cx.strokeStyle=INK;cx.lineWidth=2.5;cx.stroke()}
   for(const r of rocks)ostacolo(r);
   if(st!=='ready'){cx.fillStyle='rgba(31,29,43,.22)';cx.beginPath();cx.ellipse(px,gy-sh+5*S,Math.max(18,44+(pl.y+sh)/S*.12)*S,5*S,0,0,7);cx.fill();
     skater(cx,px,gy+pl.y,S*1.08,P,{tilt:pl.tilt,air:pl.n>0,rot:pl.rot,hurt:pl.hurt>0,ph:far/16,fast:speed>200,happy:st==='ending'||st==='over'})}
   if(st==='play'&&pl.su&&pl.n===0)for(let i=0;i<5;i++)star(cx,px-(34+mod(sway*260+i*17,60))*S,gy+pl.y-mod(sway*170+i*13,26)*S,(6-i*.6)*S,'#ffc93c');
+  cx.restore();
   if(st==='ending'){for(let i=0;i<46;i++){const x=mod(i*97.3+Math.sin(endT*3+i)*14,W),y=mod(i*61.7,H*.6)+endT*170-H*.2;cx.fillStyle=CASE[i%5];cx.fillRect(x,y,9*S,6*S)}}
   cx.textAlign='center';if(st==='play'&&ferma){const y=H*.3+Math.sin(sway*4)*5*S;cx.font=(26*S)+'px Bungee, Impact, sans-serif';cx.lineWidth=6;cx.strokeStyle='#fffdf6';cx.fillStyle='#1f6b47';cx.strokeText('Premi SCENDI!',W/2,y);cx.fillText('Premi SCENDI!',W/2,y)}
   for(const f of fx){cx.globalAlpha=Math.max(0,1-f.t);cx.font=((f.big?30:24)*S)+'px Bungee, Impact, sans-serif';cx.lineWidth=6;cx.strokeStyle='#fffdf6';cx.fillStyle=f.col;const y=f.y-f.t*36*S;cx.strokeText(f.txt,f.x,y);cx.fillText(f.txt,f.x,y)}cx.globalAlpha=1}
@@ -262,6 +273,6 @@ function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000||0));last=no
   fx.forEach(f=>f.t+=dt*(f.big?.5:1.1));fx=fx.filter(f=>f.t<1);
   draw();requestAnimationFrame(loop)}
 shownAt=-1e4;reset();requestAnimationFrame(loop);
-window.__bf={get s(){return {parco:parco.map(q=>({k:q.k,a:q.a,b:q.b})),st,ferma,t,far,fin,flown,y:pl.y,tilt:pl.tilt,score,jumped,hits,n:pl.n,su:pl.su,px:PX(),S,speed,rocks:rocks.map(r=>({k:r.k,x:r.x,w:r.w,h:r.h,hit:r.hit,sci:r.sci}))}}};
+window.__bf={get s(){return {parco:parco.map(q=>({k:q.k,a:q.a,b:q.b})),st,ferma,t,far,fin,flown,cam:cam(),gy:GY(),y:pl.y,tilt:pl.tilt,score,jumped,hits,n:pl.n,su:pl.su,px:PX(),S,speed,rocks:rocks.map(r=>({k:r.k,x:r.x,w:r.w,h:r.h,hit:r.hit,sci:r.sci}))}}};
 })();
 </script></body></html>
