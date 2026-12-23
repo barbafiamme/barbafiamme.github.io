@@ -23,6 +23,8 @@ h2{font-size:clamp(26px,6vw,36px)}
 .ctl{pointer-events:auto;width:150px;height:96px;border-radius:26px;border:3px solid var(--ink);background:#d9df4a;font-family:var(--display);font-size:20px;color:var(--ink);box-shadow:4px 4px 0 var(--ink);cursor:pointer;touch-action:none}
 .ctl span{display:block;font-size:34px;line-height:1}
 .ctl.on{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);filter:brightness(.9)}
+.ctl.via{animation:via .9s ease-in-out infinite}@keyframes via{50%{transform:scale(1.09)}}.ctl.via.on{animation:none}
+@media (prefers-reduced-motion:reduce){.ctl.via{animation:none}}
 .pick{display:flex;gap:10px}.ch{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--body);font-weight:800;font-size:16px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:8px 4px;cursor:pointer;color:var(--ink);box-shadow:3px 3px 0 var(--ink)}.ch canvas{width:96px;max-width:100%;height:auto}.ch[aria-pressed="true"]{background:#d6e9ff;outline:4px solid #2f7bff;outline-offset:1px}
 .big{font-family:var(--display);font-size:40px}
 @media (max-height:480px){.ctl{width:120px;height:70px;font-size:16px}.ctl span{font-size:22px}}
@@ -33,15 +35,16 @@ h2{font-size:clamp(26px,6vw,36px)}
   <div class="pill"><small>TEMPO</small><span id="time">60</span></div>
 </div>
 <div id="controls" hidden>
-  <button class="ctl" id="bJ" aria-label="Salta"><span>⤴</span>SALTA</button>
+  <button class="ctl" id="bJ"><span id="bI" aria-hidden="true">⤴</span><b id="bT" style="font-weight:400">SALTA</b></button>
 </div>
 <div class="overlay" id="start"><div class="panel">
   <h1><span>Skaters</span></h1>
-  <p>Scendi dalla <b>rampa</b> e salta le rocce che trovi per strada. Quando finisce il turno arriva un'altra rampa: voli oltre il <b>traguardo</b> e hai vinto!</p>
+  <p>Sei in cima alla <b>rampa</b>: decidi tu quando scendere! Poi salta le rocce che trovi per strada. Quando finisce il turno arriva un'altra rampa: voli oltre il <b>traguardo</b> e hai vinto!</p>
   <p><b>Chi va sullo skateboard?</b></p>
   <div class="pick" id="pick"></div>
   <ul>
-    <li>Premi <b>SALTA</b>, tocca lo schermo o usa la barra spaziatrice.</li>
+    <li>Premi <b>SCENDI</b> per partire dalla rampa.</li>
+    <li>Poi il pulsante diventa <b>SALTA</b>: premilo, tocca lo schermo o usa la barra spaziatrice.</li>
     <li>Premi ancora mentre sei in aria, anche dopo la rampa finale: fai una <b>giravolta</b>!</li>
     <li>Ogni roccia saltata vale 10 punti, ogni stella 5.</li>
     <li>Se tocchi una roccia traballi un po', ma poi riparti.</li>
@@ -74,11 +77,14 @@ let P=CHARS[0];try{P=CHARS.find(c=>c.id===localStorage.getItem('skaters-ch'))||P
 const R0=120,RA=110,RB=410,R1=105,RL=240;let fin=null,flown=0;
 function hAt(d){if(d<RA)return R0;if(d<RB)return R0*(1+Math.cos((d-RA)/(RB-RA)*Math.PI))/2;
   if(fin&&d>=fin.a&&d<fin.b){const u=(d-fin.a)/RL;return R1*u*u}return 0}
-let st='ready',t=0,far=0,speed=0,score=0,rocks,stars,fx,pl,nextR,nextS,jumped,hits,endT=0,shownAt=0,last=0,sway=0;
+let st='ready',t=0,far=0,speed=0,score=0,rocks,stars,fx,pl,nextR,nextS,jumped,hits,endT=0,shownAt=0,last=0,sway=0,ferma=false;
 function reset(){t=0;far=0;speed=90;score=0;fin=null;flown=0;rocks=[];stars=[];fx=[];nextR=1.6;nextS=2.4;jumped=hits=0;endT=0;pl={y:-R0*S,vy:0,tilt:0,n:0,rot:0,spin:0,hurt:0};hud()}
+// in cima alla rampa lo skateboard sta fermo finché non si preme il pulsante
+function attesa(si){ferma=si;$('bI').textContent=si?'⤵':'⤴';$('bT').textContent=si?'SCENDI':'SALTA';$('bJ').classList.toggle('via',si)}
+function scendi(){if(performance.now()-shownAt<350)return;attesa(false);say('Si parte!','#1f6b47',W/2,H*.3,1)}
 function hud(){$('score').textContent=score;$('time').textContent=Math.max(0,Math.ceil(TURNO-t))}
 function say(txt,col,x,y,big){fx.push({txt,col,x,y,big,t:0})}
-function start(){if(performance.now()-shownAt<700)return;reset();st='play';$('start').hidden=$('end').hidden=true;$('hud').hidden=$('controls').hidden=false;last=performance.now();say('Si parte!','#1f6b47',W/2,H*.3,1)}
+function start(){if(performance.now()-shownAt<700)return;reset();speed=0;attesa(true);st='play';shownAt=performance.now();$('start').hidden=$('end').hidden=true;$('hud').hidden=$('controls').hidden=false;last=performance.now()}
 function finish(){st='over';shownAt=performance.now();$('hud').hidden=$('controls').hidden=true;
   $('endT').textContent=hits===0?'Giro perfetto!':'Hai vinto!';
   $('endP').textContent='Che volo dalla rampa! Hai saltato '+jumped+(jumped===1?' roccia':' rocce')+' e hai fatto '+score+' punti. '+(hits===0?'Non ne hai toccata nemmeno una!':'Riprova: ne salterai ancora di più!');
@@ -86,6 +92,7 @@ function finish(){st='over';shownAt=performance.now();$('hud').hidden=$('control
   if(window.Classifica)Classifica.mount($('board'),'skaters',score)}
 $('go').onclick=start;$('again').onclick=start;
 function jump(){if(st!=='play'&&st!=='ending')return;
+  if(ferma){scendi();return}
   if(flown){if(pl.n===1){pl.n=2;pl.spin=1}return} // nel volo finale: solo giravolta
   if(st!=='play'||(fin&&fin.a-far<380))return;    // qui si prende la rincorsa
   if(pl.n===0){pl.vy=-830*S;pl.n=1}
@@ -186,15 +193,16 @@ function draw(){bg();const gy=GY(),px=PX(),sh=hAt(far)*S;flag();ramps();
   if(st!=='ready'){cx.fillStyle='rgba(31,29,43,.22)';cx.beginPath();cx.ellipse(px,gy-sh+5*S,Math.max(18,44+(pl.y+sh)/S*.12)*S,5*S,0,0,7);cx.fill();
     skater(cx,px,gy+pl.y,S*1.08,P,{tilt:pl.tilt,air:pl.n>0,rot:pl.rot,hurt:pl.hurt>0,ph:far/16,fast:speed>200,happy:st==='ending'||st==='over'})}
   if(st==='ending'){for(let i=0;i<46;i++){const x=mod(i*97.3+Math.sin(endT*3+i)*14,W),y=mod(i*61.7,H*.6)+endT*170-H*.2;cx.fillStyle=CASE[i%5];cx.fillRect(x,y,9*S,6*S)}}
-  cx.textAlign='center';for(const f of fx){cx.globalAlpha=Math.max(0,1-f.t);cx.font=((f.big?30:24)*S)+'px Bungee, Impact, sans-serif';cx.lineWidth=6;cx.strokeStyle='#fffdf6';cx.fillStyle=f.col;const y=f.y-f.t*36*S;cx.strokeText(f.txt,f.x,y);cx.fillText(f.txt,f.x,y)}cx.globalAlpha=1}
+  cx.textAlign='center';if(st==='play'&&ferma){const y=H*.3+Math.sin(sway*4)*5*S;cx.font=(26*S)+'px Bungee, Impact, sans-serif';cx.lineWidth=6;cx.strokeStyle='#fffdf6';cx.fillStyle='#1f6b47';cx.strokeText('Premi SCENDI!',W/2,y);cx.fillText('Premi SCENDI!',W/2,y)}
+  for(const f of fx){cx.globalAlpha=Math.max(0,1-f.t);cx.font=((f.big?30:24)*S)+'px Bungee, Impact, sans-serif';cx.lineWidth=6;cx.strokeStyle='#fffdf6';cx.fillStyle=f.col;const y=f.y-f.t*36*S;cx.strokeText(f.txt,f.x,y);cx.fillText(f.txt,f.x,y)}cx.globalAlpha=1}
 (function(){const box=$('pick');for(const c of CHARS){const b=document.createElement('button');b.type='button';b.className='ch';b.setAttribute('aria-pressed',String(c===P));
   const k=document.createElement('canvas');k.width=k.height=192;const g=k.getContext('2d');g.scale(2,2);skater(g,48,94,.64,c,{ph:1});
   b.append(k,c.label);b.onclick=()=>{P=c;try{localStorage.setItem('skaters-ch',c.id)}catch(e){}box.querySelectorAll('.ch').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))};box.append(b)}})();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000||0));last=now;sway+=dt;
-  if(st==='play')update(dt);else if(st==='ending')ending(dt);
+  if(st==='play'){if(!ferma)update(dt)}else if(st==='ending')ending(dt);
   fx.forEach(f=>f.t+=dt*(f.big?.5:1.1));fx=fx.filter(f=>f.t<1);
   draw();requestAnimationFrame(loop)}
 shownAt=-1e4;reset();requestAnimationFrame(loop);
-window.__bf={get s(){return {st,t,far,fin,flown,y:pl.y,tilt:pl.tilt,score,jumped,hits,n:pl.n,px:PX(),S,speed,rocks:rocks.map(r=>({x:r.x,w:r.w,hit:r.hit}))}}};
+window.__bf={get s(){return {st,ferma,t,far,fin,flown,y:pl.y,tilt:pl.tilt,score,jumped,hits,n:pl.n,px:PX(),S,speed,rocks:rocks.map(r=>({x:r.x,w:r.w,hit:r.hit}))}}};
 })();
 </script></body></html>
