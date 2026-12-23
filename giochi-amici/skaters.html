@@ -39,15 +39,15 @@ h2{font-size:clamp(26px,6vw,36px)}
 </div>
 <div class="overlay" id="start"><div class="panel">
   <h1><span>Skaters</span></h1>
-  <p>Sei in cima alla <b>rampa</b>: decidi tu quando scendere! Poi salta le rocce che trovi per strada. Quando finisce il turno arriva un'altra rampa: voli oltre il <b>traguardo</b> e hai vinto!</p>
+  <p>Scendi dalla <b>rampa</b>, attraversa lo <b>skate park</b> e salta gli ostacoli. Alla fine c'è un'altra rampa: voli oltre il <b>traguardo</b> e hai vinto!</p>
   <p><b>Chi va sullo skateboard?</b></p>
   <div class="pick" id="pick"></div>
   <ul>
-    <li>Premi <b>SCENDI</b> per partire dalla rampa.</li>
-    <li>Poi il pulsante diventa <b>SALTA</b>: premilo, tocca lo schermo o usa la barra spaziatrice.</li>
-    <li>Premi ancora mentre sei in aria, anche dopo la rampa finale: fai una <b>giravolta</b>!</li>
-    <li>Ogni roccia saltata vale 10 punti, ogni stella 5.</li>
-    <li>Se tocchi una roccia traballi un po', ma poi riparti.</li>
+    <li>Premi <b>SCENDI</b> per partire, poi <b>SALTA</b> (o la barra spaziatrice).</li>
+    <li>Premi ancora in aria: fai una <b>giravolta</b>!</li>
+    <li>Atterra su <b>muretti</b> e <b>corrimano</b>: ci scivoli sopra, +5 punti!</li>
+    <li>Ostacolo saltato 10 punti, stella 5.</li>
+    <li>Se sbatti traballi un po', ma poi riparti.</li>
   </ul>
   <button class="btn" id="go">Via!</button>
 </div></div>
@@ -77,8 +77,14 @@ let P=CHARS[0];try{P=CHARS.find(c=>c.id===localStorage.getItem('skaters-ch'))||P
 const R0=120,RA=110,RB=410,R1=105,RL=240;let fin=null,flown=0;
 function hAt(d){if(d<RA)return R0;if(d<RB)return R0*(1+Math.cos((d-RA)/(RB-RA)*Math.PI))/2;
   if(fin&&d>=fin.a&&d<fin.b){const u=(d-fin.a)/RL;return R1*u*u}return 0}
+// ostacoli dello skate park; su quelli con "su" si può atterrare e scivolare
+const OST={roccia:{w:54,h:38},roccione:{w:74,h:50},coni:{w:62,h:40},gomme:{w:56,h:44},muretto:{w:170,h:36,su:1},corrimano:{w:210,h:42,su:1}};
+let sacco=[],ultimo='';
+function pesca(){if(!sacco.length){sacco=Object.keys(OST);for(let i=sacco.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[sacco[i],sacco[j]]=[sacco[j],sacco[i]]}if(sacco[sacco.length-1]===ultimo)sacco.reverse()}return ultimo=sacco.pop()}
+// altezza del muretto o del corrimano sotto lo skateboard (0 = niente)
+function sopra(){const px=PX();for(const r of rocks)if(r.su&&!r.hit&&Math.abs(r.x-px)<(r.w/2+16)*S&&pl.y<=-(r.h-12)*S)return r;return null}
 let st='ready',t=0,far=0,speed=0,score=0,rocks,stars,fx,pl,nextR,nextS,jumped,hits,endT=0,shownAt=0,last=0,sway=0,ferma=false;
-function reset(){t=0;far=0;speed=90;score=0;fin=null;flown=0;rocks=[];stars=[];fx=[];nextR=1.6;nextS=2.4;jumped=hits=0;endT=0;pl={y:-R0*S,vy:0,tilt:0,n:0,rot:0,spin:0,hurt:0};hud()}
+function reset(){t=0;far=0;speed=90;score=0;fin=null;flown=0;rocks=[];stars=[];fx=[];nextR=1.6;nextS=2.4;jumped=hits=0;endT=0;pl={y:-R0*S,vy:0,tilt:0,n:0,rot:0,spin:0,hurt:0,su:0};sacco=[];hud()}
 // in cima alla rampa lo skateboard sta fermo finché non si preme il pulsante
 function attesa(si){ferma=si;$('bI').textContent=si?'⤵':'⤴';$('bT').textContent=si?'SCENDI':'SALTA';$('bJ').classList.toggle('via',si)}
 function scendi(){if(performance.now()-shownAt<350)return;attesa(false);say('Si parte!','#1f6b47',W/2,H*.3,1)}
@@ -87,7 +93,7 @@ function say(txt,col,x,y,big){fx.push({txt,col,x,y,big,t:0})}
 function start(){if(performance.now()-shownAt<700)return;reset();speed=0;attesa(true);st='play';shownAt=performance.now();$('start').hidden=$('end').hidden=true;$('hud').hidden=$('controls').hidden=false;last=performance.now()}
 function finish(){st='over';shownAt=performance.now();$('hud').hidden=$('controls').hidden=true;
   $('endT').textContent=hits===0?'Giro perfetto!':'Hai vinto!';
-  $('endP').textContent='Che volo dalla rampa! Hai saltato '+jumped+(jumped===1?' roccia':' rocce')+' e hai fatto '+score+' punti. '+(hits===0?'Non ne hai toccata nemmeno una!':'Riprova: ne salterai ancora di più!');
+  $('endP').textContent='Che volo dalla rampa! Hai saltato '+jumped+(jumped===1?' ostacolo':' ostacoli')+' e hai fatto '+score+' punti. '+(hits===0?'Non hai sbattuto nemmeno una volta!':'Rigioca: ne salterai ancora di più!');
   $('end').hidden=false;$('end').scrollTop=0;
   if(window.Classifica)Classifica.mount($('board'),'skaters',score)}
 $('go').onclick=start;$('again').onclick=start;
@@ -108,21 +114,23 @@ addEventListener('keydown',e=>{const k=e.key===' '||e.key==='ArrowUp'||e.key==='
   if((e.key==='Enter'||e.key===' ')&&!e.repeat){const b=!$('start').hidden?$('go'):!$('end').hidden?$('again'):null;if(b){e.preventDefault();b.click()}}});
 function physics(dt){
   if(fin&&!flown&&far>=fin.b){flown=1;if(pl.n===0){const ap=Math.max(90,Math.min(230,GY()/S-175-R1));pl.n=1;pl.y=-R1*S;pl.vy=-Math.sqrt(4600*ap)*S;say('Che volo!','#7a4fc0',W*.6,H*.4,1)}}
-  const fl=-hAt(far)*S;
-  if(pl.n===0){pl.y=fl;pl.vy=0}else{pl.vy+=2300*S*dt;pl.y+=pl.vy*dt;if(pl.y>=fl){pl.y=fl;pl.vy=0;pl.n=0;pl.rot=0;pl.spin=0}}
+  const so=sopra(),fl=so?-so.h*S:-hAt(far)*S;
+  if(pl.su&&!so&&pl.n===0){pl.n=1;pl.vy=0} // finito il muretto si scende giù
+  pl.su=so?so.h:0;
+  if(pl.n===0){pl.y=fl;pl.vy=0}else{pl.vy+=2300*S*dt;pl.y+=pl.vy*dt;if(pl.y>=fl){pl.y=fl;pl.vy=0;pl.n=0;pl.rot=0;pl.spin=0;if(so&&!so.sci){so.sci=1;score+=5;say('Scivolata! +5','#7a4fc0',PX()+30*S,GY()-190*S)}}}
   const tl=pl.n===0?-Math.atan((hAt(far+4)-hAt(far-4))/8):0;if(!fin||far<fin.b-5||flown)pl.tilt+=(tl-pl.tilt)*Math.min(1,dt*(pl.n?4:18));
   if(pl.spin>0){pl.rot=(1-pl.spin)*Math.PI*2;pl.spin=Math.max(0,pl.spin-dt/.45)}else pl.rot=0;
   if(pl.hurt>0)pl.hurt-=dt}
 function update(dt){
   t+=dt;const want=far<RA?230:far<RB?420:300+Math.min(1,t/50)*170;speed+=((pl.hurt>0?want*.55:want)-speed)*Math.min(1,dt*5);
   const v=speed*S,px=PX();far+=speed*dt;physics(dt);
-  nextR-=dt;if(nextR<=0&&t<TURNO-4){const b=Math.random()<.35;rocks.push({x:W+70*S,w:b?74:54,h:b?50:38});nextR=1.35+Math.random()*(1.3-t/100)}
+  nextR-=dt;if(nextR<=0&&t<TURNO-5){const k=pesca(),o=OST[k];rocks.push({k,x:W+(o.w/2+40)*S,w:o.w,h:o.h,su:o.su});nextR=1.35+o.w/500+Math.random()*(1.1-t/100)}
   nextS-=dt;if(nextS<=0&&t<TURNO-4){stars.push({x:W+40*S,y:80+Math.random()*110,p:Math.random()*6});nextS=1.7+Math.random()*1.6}
   for(const r of rocks){r.x-=v*dt;
-    if(!r.hit&&pl.hurt<=0&&Math.abs(r.x-px)<(r.w/2+12)*S&&-pl.y<(r.h-10)*S){r.hit=1;hits++;pl.hurt=1.1;say('Ops!','#d6344a',px,GY()-170*S)}
+    if(!r.hit&&pl.hurt<=0&&!(r.su&&(r.sci||r.x<px))&&Math.abs(r.x-px)<(r.w/2+12)*S&&-pl.y<(r.h-10)*S){r.hit=1;hits++;pl.hurt=1.1;say('Ops!','#d6344a',px,GY()-170*S)}
     if(!r.done&&r.x<px-(r.w/2+14)*S){r.done=1;if(!r.hit){jumped++;score+=10;say('+10','#1f6b47',px,GY()+pl.y-160*S)}}}
   for(const s of stars){s.x-=v*dt;s.p+=dt*4;if(!s.got&&Math.abs(s.x-px)<42*S&&Math.abs(s.y*S+pl.y-75*S)<80*S){s.got=1;score+=5;say('+5 ★','#c07a00',s.x,GY()-s.y*S)}}
-  rocks=rocks.filter(r=>r.x>-90*S);stars=stars.filter(s=>!s.got&&s.x>-50*S);hud();
+  rocks=rocks.filter(r=>r.x>-140*S);stars=stars.filter(s=>!s.got&&s.x>-50*S);hud();
   if(t>=TURNO&&!fin){const a=far+Math.max(400,(W-px)/S+60);fin={a,b:a+RL,f:a+RL+230};say('Rampa finale!','#1f6b47',W/2,H*.3,1)}
   if(fin&&far>=fin.f){st='ending';endT=0;score+=20;rocks=[];stars=[];hud();say('Traguardo! +20','#1f6b47',W*.6,H*.48,1)}}
 function ending(dt){endT+=dt;speed*=Math.pow(.35,dt);far+=speed*dt;if(pl.n===0&&endT>.3&&endT<1.7){pl.vy=-480*S;pl.n=3}physics(dt);if(endT>2.6)finish()}
@@ -138,12 +146,40 @@ function bg(){const gy=GY();let g=cx.createLinearGradient(0,0,0,gy);g.addColorSt
     cx.fillStyle=CASE[k];cx.fillRect(x,y,w,h+24*S);cx.strokeRect(x,y,w,h+24*S);
     cx.fillStyle='#c96a55';cx.beginPath();cx.moveTo(x-7*S,y);cx.lineTo(x+w/2,y-38*S);cx.lineTo(x+w+7*S,y);cx.closePath();cx.fill();cx.stroke();
     cx.fillStyle='#f3fbff';for(let a=0;a<2;a++)for(let b=0;b<2;b++){cx.fillRect(x+w*(.16+a*.42),y+(16+b*42)*S,w*.25,24*S);cx.strokeRect(x+w*(.16+a*.42),y+(16+b*42)*S,w*.25,24*S)}}
-  // siepe
-  const bw=46*S,o2=far*.6*S;cx.fillStyle='#5fae6c';for(let i=Math.floor(o2/bw)-1;i*bw-o2<W+bw;i++){cx.beginPath();cx.arc(i*bw-o2,gy-6*S,(26+mod(i*7,9))*S,Math.PI,0);cx.fill()}cx.fillRect(0,gy-8*S,W,10*S);
-  // strada
-  cx.fillStyle='#b9b4bd';cx.fillRect(0,gy,W,H-gy);cx.fillStyle='#8d8894';cx.fillRect(0,gy+30*S,W,H-gy);
-  cx.strokeStyle=INK;cx.lineWidth=3;cx.beginPath();cx.moveTo(0,gy);cx.lineTo(W,gy);cx.stroke();
-  cx.fillStyle='#fffdf6';const sp=90*S;for(let x=-mod(far*S,sp);x<W;x+=sp)cx.fillRect(x,gy+72*S,48*S,7*S)}
+  // alberi e lampioni dietro il muro
+  const tw=210*S,o1=far*.4*S;for(let i=Math.floor(o1/tw)-1;i*tw-o1<W+tw;i++){const x=i*tw-o1,y=gy-70*S;cx.strokeStyle='rgba(31,29,43,.55)';cx.lineWidth=2.5;
+    cx.fillStyle='#8a5a3c';cx.fillRect(x-5*S,y-50*S,10*S,60*S);cx.fillStyle='#5fae6c';cx.beginPath();cx.arc(x,y-72*S,(30+mod(i*7,9))*S,0,7);cx.fill();cx.stroke();
+    cx.fillStyle='#4a4f63';cx.fillRect(x+tw/2-3*S,y-120*S,6*S,130*S);cx.fillStyle='#fff3b0';cx.beginPath();cx.arc(x+tw/2,y-124*S,11*S,0,7);cx.fill();cx.stroke()}
+  // muro colorato dello skate park, con i disegni sopra
+  const mw=190*S,o2=far*.6*S,mh=84*S,my=gy-mh;for(let i=Math.floor(o2/mw)-1;i*mw-o2<W+mw;i++){const x=i*mw-o2,k=mod(i,6),mx=x+mw/2,cy=my+mh*.52;
+    cx.fillStyle=MURO[k];cx.fillRect(x,my,mw+1,mh);cx.save();cx.globalAlpha=.8;cx.lineWidth=7*S;cx.lineCap='round';
+    if(k===0){cx.textAlign='center';cx.fillStyle='#fffdf6';cx.font=(38*S)+'px Bungee, Impact, sans-serif';cx.fillText('SKATE',mx,cy+14*S)}
+    else if(k===1){star(cx,mx-32*S,cy,24*S,'#ffe27a');star(cx,mx+34*S,cy+6*S,16*S,'#fffdf6')}
+    else if(k===2){['#d6455a','#ffc93c','#1fa58c'].forEach((c,j)=>{cx.strokeStyle=c;cx.beginPath();cx.arc(mx,cy+24*S,(44-j*9)*S,Math.PI,0);cx.stroke()})}
+    else if(k===3){cx.textAlign='center';cx.fillStyle='#1f6b47';cx.font=(38*S)+'px Bungee, Impact, sans-serif';cx.fillText('PARK',mx,cy+14*S)}
+    else if(k===4){cx.strokeStyle='#fffdf6';cx.beginPath();for(let j=0;j<=20;j++)cx.lineTo(mx+(j-10)*6.5*S,cy+Math.sin(j*.9)*15*S);cx.stroke()}
+    else{cx.fillStyle='#ffe27a';cx.beginPath();cx.arc(mx,cy,26*S,0,7);cx.fill();cx.fillStyle=INK;cx.beginPath();cx.arc(mx-9*S,cy-6*S,3.5*S,0,7);cx.arc(mx+9*S,cy-6*S,3.5*S,0,7);cx.fill();cx.strokeStyle=INK;cx.lineWidth=3*S;cx.beginPath();cx.arc(mx,cy+2*S,13*S,.3,Math.PI-.3);cx.stroke()}
+    cx.restore()}
+  cx.fillStyle='#f4efe9';cx.fillRect(0,my-7*S,W,9*S);cx.strokeStyle='rgba(31,29,43,.55)';cx.lineWidth=2.5;cx.strokeRect(-5,my-7*S,W+10,9*S);
+  // mezze rampe (quarter pipe) in fondo al parco
+  const qw=760*S,o3=far*.8*S;for(let i=Math.floor(o3/qw)-1;i*qw-o3<W+qw;i++){const x=i*qw-o3+300*S,h=66*S,q=110*S;cx.fillStyle='#c9d3dc';cx.strokeStyle='rgba(31,29,43,.6)';cx.lineWidth=2.5;
+    for(const d of[-1,1]){const e=x+d*170*S;cx.beginPath();cx.moveTo(e-d*q,gy);cx.quadraticCurveTo(e-d*12*S,gy,e,gy-h);cx.lineTo(e+d*30*S,gy-h);cx.lineTo(e+d*30*S,gy);cx.closePath();cx.fill();cx.stroke()}}
+  // velo chiaro: lo sfondo resta indietro e gli ostacoli si vedono bene
+  cx.fillStyle='rgba(255,253,246,.42)';cx.fillRect(0,my,W,mh);
+  // pista di cemento liscio
+  cx.fillStyle='#d5d3da';cx.fillRect(0,gy,W,H-gy);cx.fillStyle='#bcb9c4';cx.fillRect(0,gy+30*S,W,H-gy);
+  cx.fillStyle='#4fb3a5';cx.fillRect(0,gy+58*S,W,16*S);cx.fillStyle='#ffc93c';cx.fillRect(0,gy+74*S,W,7*S);
+  cx.strokeStyle='rgba(31,29,43,.22)';cx.lineWidth=2;const sp=170*S;for(let x=-mod(far*S,sp);x<W+sp;x+=sp){cx.beginPath();cx.moveTo(x,gy);cx.lineTo(x-50*S,H);cx.stroke()}
+  cx.strokeStyle=INK;cx.lineWidth=3;cx.beginPath();cx.moveTo(0,gy);cx.lineTo(W,gy);cx.stroke()}
+const MURO=['#e8622c','#2b74c4','#c7b8e8','#d9df4a','#1fa58c','#f2a7bd'];
+function ostacolo(r){if(r.k==='roccia'||r.k==='roccione')return rock(r);
+  const w=r.w,h=r.h,box=(x,y,a,b,c)=>{cx.fillStyle=c;cx.fillRect(x,y,a,b);cx.strokeRect(x,y,a,b)};
+  cx.save();cx.translate(r.x,GY());cx.scale(S,S);cx.strokeStyle=INK;cx.lineWidth=2.8;cx.lineJoin='round';
+  if(r.k==='coni')for(const d of[-1,1]){cx.save();cx.translate(d*16,0);cx.beginPath();cx.moveTo(-11,-5);cx.lineTo(-3,-h);cx.lineTo(3,-h);cx.lineTo(11,-5);cx.closePath();cx.fillStyle='#ff7a2f';cx.fill();cx.save();cx.clip();cx.fillStyle='#fffdf6';cx.fillRect(-12,-25,24,9);cx.restore();cx.stroke();box(-15,-6,30,7,'#ff7a2f');cx.restore()}
+  else if(r.k==='gomme')for(let i=0;i<3;i++){rr(cx,-w/2+(i%2)*4,-(i+1)*h/3,w-4,h/3,7);cx.fillStyle=['#4a4f63','#d6455a','#fffdf6'][i];cx.fill();cx.stroke()}
+  else if(r.k==='muretto'){box(-w/2,-h,w,h+1,'#f2a7bd');for(let i=0;i<4;i++)star(cx,-w/2+21+i*42.5,-h/2+4,9,'#fffdf6');box(-w/2-4,-h,w+8,8,'#8a93a3')}
+  else{for(const d of[-1,0,1])box(d*(w/2-16)-3,-h+4,6,h-3,'#8a93a3');rr(cx,-w/2,-h,w,9,4.5);cx.fillStyle='#d6344a';cx.fill();cx.stroke()}
+  cx.restore()}
 function rock(r){const y=GY(),w=r.w*S,h=r.h*S;cx.save();cx.translate(r.x,y);cx.beginPath();cx.moveTo(-w/2,2);cx.bezierCurveTo(-w*.5,-h*1.25,w*.42,-h*1.35,w/2,2);cx.closePath();cx.fillStyle='#74808f';cx.fill();cx.strokeStyle=INK;cx.lineWidth=3;cx.stroke();cx.clip();
   cx.strokeStyle='rgba(43,76,120,.45)';cx.lineWidth=2.5*S;for(let i=-3;i<5;i++){cx.beginPath();cx.moveTo(i*13*S,0);cx.lineTo(i*13*S+22*S,-h*1.1);cx.stroke()}
   cx.fillStyle='rgba(255,255,255,.35)';cx.beginPath();cx.ellipse(-w*.16,-h*.68,w*.14,h*.1,-.4,0,7);cx.fill();cx.restore()}
@@ -187,11 +223,12 @@ function ramps(){const gy=GY(),px=PX(),X=d=>px+(d-far)*S;
     if(fin&&a===fin.a){star(cx,X(b-46),gy-27*S,17*S,'#fffdf6');cx.strokeStyle=INK;cx.lineWidth=2.5;cx.stroke()}cx.restore()}}
 function flag(){if(!fin)return;const x=PX()+(fin.f-far)*S;if(x>W+120*S||x<-160*S)return;const y=GY(),h=230*S;cx.save();cx.strokeStyle=INK;cx.lineWidth=3;cx.fillStyle='#fffdf6';
   cx.fillRect(x-5*S,y-h,10*S,h);cx.strokeRect(x-5*S,y-h,10*S,h);const q=17*S;for(let i=0;i<6;i++)for(let j=0;j<3;j++){cx.fillStyle=(i+j)%2?INK:'#fffdf6';cx.fillRect(x+5*S+i*q,y-h+j*q+Math.sin(sway*4+i)*3*S,q+1,q+1)}cx.restore()}
-function draw(){bg();const gy=GY(),px=PX(),sh=hAt(far)*S;flag();ramps();
+function draw(){bg();const gy=GY(),px=PX(),sh=Math.max(hAt(far),pl.su)*S;flag();ramps();
   for(const s of stars){const y=gy-s.y*S+Math.sin(s.p)*5*S;star(cx,s.x,y,17*S,'#ffc93c');cx.strokeStyle=INK;cx.lineWidth=2.5;cx.stroke()}
-  for(const r of rocks)rock(r);
+  for(const r of rocks)ostacolo(r);
   if(st!=='ready'){cx.fillStyle='rgba(31,29,43,.22)';cx.beginPath();cx.ellipse(px,gy-sh+5*S,Math.max(18,44+(pl.y+sh)/S*.12)*S,5*S,0,0,7);cx.fill();
     skater(cx,px,gy+pl.y,S*1.08,P,{tilt:pl.tilt,air:pl.n>0,rot:pl.rot,hurt:pl.hurt>0,ph:far/16,fast:speed>200,happy:st==='ending'||st==='over'})}
+  if(st==='play'&&pl.su&&pl.n===0)for(let i=0;i<5;i++)star(cx,px-(34+mod(sway*260+i*17,60))*S,gy+pl.y-mod(sway*170+i*13,26)*S,(6-i*.6)*S,'#ffc93c');
   if(st==='ending'){for(let i=0;i<46;i++){const x=mod(i*97.3+Math.sin(endT*3+i)*14,W),y=mod(i*61.7,H*.6)+endT*170-H*.2;cx.fillStyle=CASE[i%5];cx.fillRect(x,y,9*S,6*S)}}
   cx.textAlign='center';if(st==='play'&&ferma){const y=H*.3+Math.sin(sway*4)*5*S;cx.font=(26*S)+'px Bungee, Impact, sans-serif';cx.lineWidth=6;cx.strokeStyle='#fffdf6';cx.fillStyle='#1f6b47';cx.strokeText('Premi SCENDI!',W/2,y);cx.fillText('Premi SCENDI!',W/2,y)}
   for(const f of fx){cx.globalAlpha=Math.max(0,1-f.t);cx.font=((f.big?30:24)*S)+'px Bungee, Impact, sans-serif';cx.lineWidth=6;cx.strokeStyle='#fffdf6';cx.fillStyle=f.col;const y=f.y-f.t*36*S;cx.strokeText(f.txt,f.x,y);cx.fillText(f.txt,f.x,y)}cx.globalAlpha=1}
@@ -203,6 +240,6 @@ function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000||0));last=no
   fx.forEach(f=>f.t+=dt*(f.big?.5:1.1));fx=fx.filter(f=>f.t<1);
   draw();requestAnimationFrame(loop)}
 shownAt=-1e4;reset();requestAnimationFrame(loop);
-window.__bf={get s(){return {st,ferma,t,far,fin,flown,y:pl.y,tilt:pl.tilt,score,jumped,hits,n:pl.n,px:PX(),S,speed,rocks:rocks.map(r=>({x:r.x,w:r.w,hit:r.hit}))}}};
+window.__bf={get s(){return {st,ferma,t,far,fin,flown,y:pl.y,tilt:pl.tilt,score,jumped,hits,n:pl.n,su:pl.su,px:PX(),S,speed,rocks:rocks.map(r=>({k:r.k,x:r.x,w:r.w,h:r.h,hit:r.hit,sci:r.sci}))}}};
 })();
 </script></body></html>
