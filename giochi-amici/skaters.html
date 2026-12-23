@@ -39,13 +39,14 @@ h2{font-size:clamp(26px,6vw,36px)}
 </div>
 <div class="overlay" id="start"><div class="panel">
   <h1><span>Skaters</span></h1>
-  <p>Scendi dalla <b>rampa</b>, attraversa lo <b>skate park</b> e salta gli ostacoli. Alla fine c'è un'altra rampa: voli oltre il <b>traguardo</b> e hai vinto!</p>
+  <p>Scendi dalla <b>rampa</b>, attraversa lo <b>skate park</b> col casco in testa e salta gli ostacoli. Alla fine c'è un'altra rampa: voli oltre il <b>traguardo</b> e hai vinto!</p>
   <p><b>Chi va sullo skateboard?</b></p>
   <div class="pick" id="pick"></div>
   <ul>
     <li>Premi <b>SCENDI</b> per partire, poi <b>SALTA</b> (o la barra spaziatrice).</li>
     <li>Premi ancora in aria: fai una <b>giravolta</b>!</li>
     <li>Atterra su <b>muretti</b> e <b>corrimano</b>: ci scivoli sopra, +5 punti!</li>
+    <li><b>Tre rampe diverse</b>: passaci sopra, +5 punti!</li>
     <li>Ostacolo saltato 10 punti, stella 5.</li>
     <li>Se sbatti traballi un po', ma poi riparti.</li>
   </ul>
@@ -69,14 +70,21 @@ addEventListener('resize',resize);resize();
 const GY=()=>H-150*S-Math.min(40,H*.04),PX=()=>Math.max(80*S,Math.min(W*.27,300*S));
 // la bambina ha i colori del disegno di Nina
 const CHARS=[
- {id:'bambina',label:'La bambina',long:1,hair:'#6b3f3a',skin:'#f3c58f',shirt:'#1f6b47',pants:'#2b74c4',shoe:'#1fa58c',deck:'#6f6a70',wheel:'#d9df4a',eye:'#4d9ac0'},
- {id:'bambino',label:'Il bambino',long:0,hair:'#3b2a22',skin:'#e0a874',shirt:'#e8622c',pants:'#4a4f63',shoe:'#d6344a',deck:'#2b74c4',wheel:'#d9df4a',eye:'#5a3a20'},
- {id:'omino',label:"L'omino",long:0,cap:'#ffc93c',hair:'#d9702b',skin:'#f8d6b3',shirt:'#7a4fc0',pants:'#2f8f7a',shoe:'#2b74c4',deck:'#d6344a',wheel:'#fffdf6',eye:'#2f7d4f'}];
+ {id:'bambina',label:'La bambina',long:1,hair:'#6b3f3a',skin:'#f3c58f',shirt:'#1f6b47',pants:'#2b74c4',shoe:'#1fa58c',deck:'#6f6a70',wheel:'#d9df4a',eye:'#4d9ac0',casco:'#e8559a',segno:'stella'},
+ {id:'bambino',label:'Il bambino',long:0,hair:'#3b2a22',skin:'#e0a874',shirt:'#e8622c',pants:'#4a4f63',shoe:'#d6344a',deck:'#2b74c4',wheel:'#d9df4a',eye:'#5a3a20',casco:'#2b74c4',segno:'riga'},
+ {id:'omino',label:"L'omino",long:0,ricci:1,hair:'#d9702b',skin:'#f8d6b3',shirt:'#7a4fc0',pants:'#2f8f7a',shoe:'#2b74c4',deck:'#d6344a',wheel:'#fffdf6',eye:'#2f7d4f',casco:'#ffc93c',segno:'cresta'}];
 let P=CHARS[0];try{P=CHARS.find(c=>c.id===localStorage.getItem('skaters-ch'))||P}catch(e){}
 // rampe: una in discesa alla partenza, una per il salto finale (misure in unità di strada)
 const R0=120,RA=110,RB=410,R1=105,RL=240;let fin=null,flown=0;
+// rampe dentro il parco, tutte diverse: h = altezza, f(u) = forma da 0 a 1 (il trampolino fa volare)
+const liscio=u=>(1-Math.cos(Math.min(1,Math.max(0,u))*Math.PI))/2;
+const RAMPE={trampolino:{w:200,h:74,col:'#5aa2ea',txt:'Che salto! +5',f:u=>u*u},
+ ponte:{w:370,h:58,col:'#f58fb5',txt:'Su e giù! +5',f:u=>u<.5?liscio(u*3):liscio((1-u)*3)},
+ onde:{w:430,h:46,col:'#4cc3ae',txt:'Che onde! +5',f:u=>Math.sin(u*2*Math.PI)**2}};
+let parco=[],mazzo=[],giro=0;
 function hAt(d){if(d<RA)return R0;if(d<RB)return R0*(1+Math.cos((d-RA)/(RB-RA)*Math.PI))/2;
-  if(fin&&d>=fin.a&&d<fin.b){const u=(d-fin.a)/RL;return R1*u*u}return 0}
+  if(fin&&d>=fin.a&&d<fin.b){const u=(d-fin.a)/RL;return R1*u*u}
+  for(const q of parco)if(d>=q.a&&d<q.b)return q.h*q.f((d-q.a)/q.w);return 0}
 // ostacoli dello skate park; su quelli con "su" si può atterrare e scivolare
 const OST={roccia:{w:54,h:38},roccione:{w:74,h:50},coni:{w:62,h:40},gomme:{w:56,h:44},muretto:{w:170,h:36,su:1},corrimano:{w:210,h:42,su:1}};
 let sacco=[],ultimo='';
@@ -84,7 +92,7 @@ function pesca(){if(!sacco.length){sacco=Object.keys(OST);for(let i=sacco.length
 // altezza del muretto o del corrimano sotto lo skateboard (0 = niente)
 function sopra(){const px=PX();for(const r of rocks)if(r.su&&!r.hit&&Math.abs(r.x-px)<(r.w/2+16)*S&&pl.y<=-(r.h-12)*S)return r;return null}
 let st='ready',t=0,far=0,speed=0,score=0,rocks,stars,fx,pl,nextR,nextS,jumped,hits,endT=0,shownAt=0,last=0,sway=0,ferma=false;
-function reset(){t=0;far=0;speed=90;score=0;fin=null;flown=0;rocks=[];stars=[];fx=[];nextR=1.6;nextS=2.4;jumped=hits=0;endT=0;pl={y:-R0*S,vy:0,tilt:0,n:0,rot:0,spin:0,hurt:0,su:0};sacco=[];hud()}
+function reset(){t=0;far=0;speed=90;score=0;fin=null;flown=0;rocks=[];stars=[];fx=[];nextR=1.6;nextS=2.4;jumped=hits=0;endT=0;pl={y:-R0*S,vy:0,tilt:0,n:0,rot:0,spin:0,hurt:0,su:0};sacco=[];parco=[];mazzo=[];giro=0;hud()}
 // in cima alla rampa lo skateboard sta fermo finché non si preme il pulsante
 function attesa(si){ferma=si;$('bI').textContent=si?'⤵':'⤴';$('bT').textContent=si?'SCENDI':'SALTA';$('bJ').classList.toggle('via',si)}
 function scendi(){if(performance.now()-shownAt<350)return;attesa(false);say('Si parte!','#1f6b47',W/2,H*.3,1)}
@@ -114,23 +122,28 @@ addEventListener('keydown',e=>{const k=e.key===' '||e.key==='ArrowUp'||e.key==='
   if((e.key==='Enter'||e.key===' ')&&!e.repeat){const b=!$('start').hidden?$('go'):!$('end').hidden?$('again'):null;if(b){e.preventDefault();b.click()}}});
 function physics(dt){
   if(fin&&!flown&&far>=fin.b){flown=1;if(pl.n===0){const ap=Math.max(90,Math.min(230,GY()/S-175-R1));pl.n=1;pl.y=-R1*S;pl.vy=-Math.sqrt(4600*ap)*S;say('Che volo!','#7a4fc0',W*.6,H*.4,1)}}
+  for(const q of parco)if(!q.done&&far>=q.b){q.done=1;score+=5;say(q.txt,'#7a4fc0',PX()+40*S,GY()-215*S);
+    if(q.k==='trampolino'&&pl.n===0){const ap=Math.max(50,Math.min(115,GY()/S-175-q.h));pl.n=1;pl.y=-q.h*S;pl.vy=-Math.sqrt(4600*ap)*S}}
   const so=sopra(),fl=so?-so.h*S:-hAt(far)*S;
   if(pl.su&&!so&&pl.n===0){pl.n=1;pl.vy=0} // finito il muretto si scende giù
   pl.su=so?so.h:0;
   if(pl.n===0){pl.y=fl;pl.vy=0}else{pl.vy+=2300*S*dt;pl.y+=pl.vy*dt;if(pl.y>=fl){pl.y=fl;pl.vy=0;pl.n=0;pl.rot=0;pl.spin=0;if(so&&!so.sci){so.sci=1;score+=5;say('Scivolata! +5','#7a4fc0',PX()+30*S,GY()-190*S)}}}
-  const tl=pl.n===0?-Math.atan((hAt(far+4)-hAt(far-4))/8):0;if(!fin||far<fin.b-5||flown)pl.tilt+=(tl-pl.tilt)*Math.min(1,dt*(pl.n?4:18));
+  const tl=pl.n===0?-Math.atan((hAt(far+4)-hAt(far-4))/8):0;if((!fin||far<fin.b-5||flown)&&!parco.some(q=>q.k==='trampolino'&&far>q.b-5&&far<q.b))pl.tilt+=(tl-pl.tilt)*Math.min(1,dt*(pl.n?4:18));
   if(pl.spin>0){pl.rot=(1-pl.spin)*Math.PI*2;pl.spin=Math.max(0,pl.spin-dt/.45)}else pl.rot=0;
   if(pl.hurt>0)pl.hurt-=dt}
 function update(dt){
   t+=dt;const want=far<RA?230:far<RB?420:300+Math.min(1,t/50)*170;speed+=((pl.hurt>0?want*.55:want)-speed)*Math.min(1,dt*5);
   const v=speed*S,px=PX();far+=speed*dt;physics(dt);
-  nextR-=dt;if(nextR<=0&&t<TURNO-5){const k=pesca(),o=OST[k];rocks.push({k,x:W+(o.w/2+40)*S,w:o.w,h:o.h,su:o.su});nextR=1.35+o.w/500+Math.random()*(1.1-t/100)}
+  nextR-=dt;if(nextR<=0&&t<TURNO-6&&giro%3===1){giro++; // ogni due ostacoli arriva una rampa, sempre diversa
+    if(!mazzo.length)mazzo=Object.keys(RAMPE).sort(()=>Math.random()-.5);const k=mazzo.pop(),o=RAMPE[k],a=far+(W-px)/S+40;parco.push({k,a,b:a+o.w,...o});
+    if(k==='trampolino')stars.push({x:px+(a+o.w+130-far)*S,y:215,p:0});nextR=2+o.w/300}
+  if(nextR<=0&&t<TURNO-5){giro++;const k=pesca(),o=OST[k];rocks.push({k,x:W+(o.w/2+40)*S,w:o.w,h:o.h,su:o.su});nextR=1.35+o.w/500+Math.random()*(1.1-t/100)}
   nextS-=dt;if(nextS<=0&&t<TURNO-4){stars.push({x:W+40*S,y:80+Math.random()*110,p:Math.random()*6});nextS=1.7+Math.random()*1.6}
   for(const r of rocks){r.x-=v*dt;
     if(!r.hit&&pl.hurt<=0&&!(r.su&&(r.sci||r.x<px))&&Math.abs(r.x-px)<(r.w/2+12)*S&&-pl.y<(r.h-10)*S){r.hit=1;hits++;pl.hurt=1.1;say('Ops!','#d6344a',px,GY()-170*S)}
     if(!r.done&&r.x<px-(r.w/2+14)*S){r.done=1;if(!r.hit){jumped++;score+=10;say('+10','#1f6b47',px,GY()+pl.y-160*S)}}}
   for(const s of stars){s.x-=v*dt;s.p+=dt*4;if(!s.got&&Math.abs(s.x-px)<42*S&&Math.abs(s.y*S+pl.y-75*S)<80*S){s.got=1;score+=5;say('+5 ★','#c07a00',s.x,GY()-s.y*S)}}
-  rocks=rocks.filter(r=>r.x>-140*S);stars=stars.filter(s=>!s.got&&s.x>-50*S);hud();
+  rocks=rocks.filter(r=>r.x>-140*S);stars=stars.filter(s=>!s.got&&s.x>-50*S);parco=parco.filter(q=>q.b>far-px/S-60);hud();
   if(t>=TURNO&&!fin){const a=far+Math.max(400,(W-px)/S+60);fin={a,b:a+RL,f:a+RL+230};say('Rampa finale!','#1f6b47',W/2,H*.3,1)}
   if(fin&&far>=fin.f){st='ending';endT=0;score+=20;rocks=[];stars=[];hud();say('Traguardo! +20','#1f6b47',W*.6,H*.48,1)}}
 function ending(dt){endT+=dt;speed*=Math.pow(.35,dt);far+=speed*dt;if(pl.n===0&&endT>.3&&endT<1.7){pl.vy=-480*S;pl.n=3}physics(dt);if(endT>2.6)finish()}
@@ -200,26 +213,35 @@ function skater(c,x,y,s,C,o){c.save();c.translate(x,y);c.scale(s,s);c.rotate(o.t
   // collo e maglietta
   c.fillStyle=C.skin;c.fillRect(-4,-102,8,10);c.fillStyle=C.shirt;rr(c,-17,-95,34,35,5);c.fill();c.stroke();
   if(C.long){c.fillStyle='#f4efe9';c.beginPath();c.arc(0,-81,8.5,0,7);c.fill();c.fillRect(-4.5,-75,9,7);c.fillStyle=C.shirt;c.beginPath();c.ellipse(-3.2,-82,2.1,2.7,0,0,7);c.ellipse(3.2,-82,2.1,2.7,0,0,7);c.fill();c.strokeStyle=C.shirt;c.lineWidth=1.4;c.beginPath();c.arc(0,-76,3.2,.2,Math.PI-.2);c.stroke();c.strokeStyle=INK;c.lineWidth=2.5}
-  else if(C.cap){c.fillStyle='#ffe27a';c.beginPath();for(const [a,b] of[[3,-91],[-8,-76],[-1,-76],[-4,-65],[8,-81],[1,-81]])c.lineTo(a,b);c.closePath();c.fill();c.lineWidth=1.4;c.stroke();c.lineWidth=2.5}
+  else if(C.ricci){c.fillStyle='#ffe27a';c.beginPath();for(const [a,b] of[[3,-91],[-8,-76],[-1,-76],[-4,-65],[8,-81],[1,-81]])c.lineTo(a,b);c.closePath();c.fill();c.lineWidth=1.4;c.stroke();c.lineWidth=2.5}
   else star(c,0,-78,10,'#ffe27a');
   // testa
   c.fillStyle=C.skin;c.beginPath();c.ellipse(0,-117,17,18.5,0,0,7);c.fill();c.stroke();
   c.fillStyle=C.hair;c.beginPath();if(C.long){c.moveTo(-19,-112);c.bezierCurveTo(-24,-146,24,-146,19,-112);c.quadraticCurveTo(15,-128,1,-133);c.quadraticCurveTo(-14,-128,-19,-112)}else{c.moveTo(-18,-118);c.bezierCurveTo(-24,-146,22,-150,18,-118);c.lineTo(11,-126);c.lineTo(5,-121);c.lineTo(-2,-127);c.lineTo(-9,-121)}c.closePath();c.fill();c.stroke();
-  // cappellino con la visiera e ricci (l'omino)
-  if(C.cap){for(const d of[-1,1])for(const [a,b] of[[17,-121],[19,-114]]){c.fillStyle=C.hair;c.beginPath();c.arc(d*a,b,4.5,0,7);c.fill();c.stroke()}
-    c.fillStyle=C.cap;c.beginPath();c.moveTo(-20,-125);c.bezierCurveTo(-21,-150,21,-150,20,-125);c.closePath();c.fill();c.stroke();
-    c.fillStyle=C.deck;rr(c,-4,-129,34,6,3);c.fill();c.stroke();c.beginPath();c.arc(0,-145,3,0,7);c.fill();c.stroke()}
+  if(C.ricci)for(const d of[-1,1])for(const [a,b] of[[17,-120],[19,-113]]){c.fillStyle=C.hair;c.beginPath();c.arc(d*a,b,4.5,0,7);c.fill();c.stroke()}
+  // casco: laccetto sotto il mento, calotta e un segno diverso per ognuno
+  c.strokeStyle='#4a4f63';c.lineWidth=2.6;c.beginPath();c.moveTo(-16.5,-122);c.quadraticCurveTo(-15,-103,0,-98.5);c.quadraticCurveTo(15,-103,16.5,-122);c.stroke();c.strokeStyle=INK;c.lineWidth=2.5;
+  if(C.segno==='cresta'){c.fillStyle='#d6344a';c.beginPath();c.moveTo(-17,-138);c.lineTo(-13,-150);c.lineTo(-6,-145);c.lineTo(0,-153);c.lineTo(6,-145);c.lineTo(13,-150);c.lineTo(17,-138);c.closePath();c.fill();c.stroke()}
+  c.fillStyle=C.casco;c.beginPath();c.moveTo(-22,-123);c.bezierCurveTo(-23,-153,23,-153,22,-123);c.closePath();c.fill();
+  if(C.segno==='riga'){c.save();c.clip();c.fillStyle='#fffdf6';c.fillRect(-5,-150,10,28);c.restore()}c.stroke();
+  if(C.segno==='stella')star(c,0,-134,8.5,'#fffdf6');else c.fillStyle=INK;
+  if(C.segno!=='stella')for(const d of[-1,1]){c.fillStyle=INK;c.beginPath();c.ellipse(d*11,-134,2,4.5,d*.35,0,7);c.fill()}
+  c.fillStyle=C.casco;rr(c,-24,-127,48,6.5,3.2);c.fill();c.stroke();
   for(const d of[-1,1]){c.fillStyle='#fff';c.beginPath();c.ellipse(d*6.5+1,-117,4.6,3.8,0,0,7);c.fill();c.lineWidth=1.4;c.stroke();c.fillStyle=C.eye;c.beginPath();c.arc(d*6.5+2,-117,2.7,0,7);c.fill();c.fillStyle=INK;c.beginPath();c.arc(d*6.5+2,-117,1.3,0,7);c.fill()}
   c.fillStyle='#d6455a';c.lineWidth=1.6;c.beginPath();if(o.hurt)c.ellipse(1,-106,3,3.6,0,0,7);else{c.moveTo(-6,-108);c.quadraticCurveTo(1,-106,8,-108);c.quadraticCurveTo(1,-98,-6,-108)}c.closePath();c.fill();c.stroke();
   c.restore()}
+function decora(q,X,gy){cx.lineCap='round';
+  if(q.k==='trampolino'){cx.strokeStyle='#ffe27a';cx.lineWidth=7*S;cx.lineJoin='round';for(const [d,h] of[[112,8],[142,16],[172,26]]){cx.beginPath();cx.moveTo(X(q.a+d-9),gy-(h-7)*S);cx.lineTo(X(q.a+d+3),gy-(h+4)*S);cx.lineTo(X(q.a+d-9),gy-(h+15)*S);cx.stroke()}}
+  else if(q.k==='ponte'){cx.strokeStyle='#fffdf6';cx.lineWidth=9*S;for(let d=-60;d<q.w;d+=38){cx.beginPath();cx.moveTo(X(q.a+d),gy+4*S);cx.lineTo(X(q.a+d+62),gy-62*S);cx.stroke()}star(cx,X(q.a+q.w/2),gy-26*S,19*S,'#ffe27a');cx.strokeStyle=INK;cx.lineWidth=2.5;cx.stroke()}
+  else for(const m of[.25,.75])for(let j=0;j<3;j++){cx.fillStyle=['#fffdf6','#ffc93c','#d6455a'][j];cx.beginPath();cx.arc(X(q.a+q.w*m),gy,(31-j*10)*S,0,7);cx.fill()}}
 function ramps(){const gy=GY(),px=PX(),X=d=>px+(d-far)*S;
-  const list=[[RA-520,RB,'#f0b35e']];if(fin)list.push([fin.a,fin.b-.01,'#f0b35e']);
-  for(const [a,b,col] of list){if(X(b)<-20||X(a)>W+20)continue;
+  const list=[[RA-520,RB,'#f0b35e']];if(fin)list.push([fin.a,fin.b-.01,'#f0b35e']);for(const q of parco)list.push([q.a,q.b-.01,q.col,q]);
+  for(const [a,b,col,q] of list){if(X(b)<-20||X(a)>W+20)continue;
     const top=()=>{for(let i=0;i<=40;i++){const d=a+(b-a)*i/40;cx.lineTo(X(d),gy-hAt(d)*S)}};
     cx.save();cx.lineJoin='round';cx.beginPath();cx.moveTo(X(a),gy+4*S);top();cx.lineTo(X(b),gy+4*S);cx.closePath();cx.fillStyle=col;cx.fill();cx.strokeStyle=INK;cx.lineWidth=3;cx.stroke();cx.save();cx.clip();
-    cx.strokeStyle='rgba(120,66,20,.4)';cx.lineWidth=2.5*S;for(let y=22;y<R0;y+=24){cx.beginPath();cx.moveTo(X(a),gy-y*S);cx.lineTo(X(b),gy-y*S);cx.stroke()}
-    for(let d=a+40;d<b;d+=80){cx.beginPath();cx.moveTo(X(d),gy);cx.lineTo(X(d),gy-R0*S);cx.stroke()}
-    cx.restore();cx.beginPath();top();cx.strokeStyle=INK;cx.lineWidth=11*S;cx.stroke();cx.strokeStyle='#d9df4a';cx.lineWidth=6*S;cx.stroke();
+    if(q)decora(q,X,gy);else{cx.strokeStyle='rgba(120,66,20,.4)';cx.lineWidth=2.5*S;for(let y=22;y<R0;y+=24){cx.beginPath();cx.moveTo(X(a),gy-y*S);cx.lineTo(X(b),gy-y*S);cx.stroke()}
+    for(let d=a+40;d<b;d+=80){cx.beginPath();cx.moveTo(X(d),gy);cx.lineTo(X(d),gy-R0*S);cx.stroke()}}
+    cx.restore();cx.beginPath();top();cx.strokeStyle=INK;cx.lineWidth=11*S;cx.stroke();cx.strokeStyle=q?'#fffdf6':'#d9df4a';cx.lineWidth=6*S;cx.stroke();
     if(fin&&a===fin.a){star(cx,X(b-46),gy-27*S,17*S,'#fffdf6');cx.strokeStyle=INK;cx.lineWidth=2.5;cx.stroke()}cx.restore()}}
 function flag(){if(!fin)return;const x=PX()+(fin.f-far)*S;if(x>W+120*S||x<-160*S)return;const y=GY(),h=230*S;cx.save();cx.strokeStyle=INK;cx.lineWidth=3;cx.fillStyle='#fffdf6';
   cx.fillRect(x-5*S,y-h,10*S,h);cx.strokeRect(x-5*S,y-h,10*S,h);const q=17*S;for(let i=0;i<6;i++)for(let j=0;j<3;j++){cx.fillStyle=(i+j)%2?INK:'#fffdf6';cx.fillRect(x+5*S+i*q,y-h+j*q+Math.sin(sway*4+i)*3*S,q+1,q+1)}cx.restore()}
@@ -233,13 +255,13 @@ function draw(){bg();const gy=GY(),px=PX(),sh=Math.max(hAt(far),pl.su)*S;flag();
   cx.textAlign='center';if(st==='play'&&ferma){const y=H*.3+Math.sin(sway*4)*5*S;cx.font=(26*S)+'px Bungee, Impact, sans-serif';cx.lineWidth=6;cx.strokeStyle='#fffdf6';cx.fillStyle='#1f6b47';cx.strokeText('Premi SCENDI!',W/2,y);cx.fillText('Premi SCENDI!',W/2,y)}
   for(const f of fx){cx.globalAlpha=Math.max(0,1-f.t);cx.font=((f.big?30:24)*S)+'px Bungee, Impact, sans-serif';cx.lineWidth=6;cx.strokeStyle='#fffdf6';cx.fillStyle=f.col;const y=f.y-f.t*36*S;cx.strokeText(f.txt,f.x,y);cx.fillText(f.txt,f.x,y)}cx.globalAlpha=1}
 (function(){const box=$('pick');for(const c of CHARS){const b=document.createElement('button');b.type='button';b.className='ch';b.setAttribute('aria-pressed',String(c===P));
-  const k=document.createElement('canvas');k.width=k.height=192;const g=k.getContext('2d');g.scale(2,2);skater(g,48,94,.64,c,{ph:1});
+  const k=document.createElement('canvas');k.width=k.height=192;const g=k.getContext('2d');g.scale(2,2);skater(g,48,94,.605,c,{ph:1});
   b.append(k,c.label);b.onclick=()=>{P=c;try{localStorage.setItem('skaters-ch',c.id)}catch(e){}box.querySelectorAll('.ch').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))};box.append(b)}})();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000||0));last=now;sway+=dt;
   if(st==='play'){if(!ferma)update(dt)}else if(st==='ending')ending(dt);
   fx.forEach(f=>f.t+=dt*(f.big?.5:1.1));fx=fx.filter(f=>f.t<1);
   draw();requestAnimationFrame(loop)}
 shownAt=-1e4;reset();requestAnimationFrame(loop);
-window.__bf={get s(){return {st,ferma,t,far,fin,flown,y:pl.y,tilt:pl.tilt,score,jumped,hits,n:pl.n,su:pl.su,px:PX(),S,speed,rocks:rocks.map(r=>({k:r.k,x:r.x,w:r.w,h:r.h,hit:r.hit,sci:r.sci}))}}};
+window.__bf={get s(){return {parco:parco.map(q=>({k:q.k,a:q.a,b:q.b})),st,ferma,t,far,fin,flown,y:pl.y,tilt:pl.tilt,score,jumped,hits,n:pl.n,su:pl.su,px:PX(),S,speed,rocks:rocks.map(r=>({k:r.k,x:r.x,w:r.w,h:r.h,hit:r.hit,sci:r.sci}))}}};
 })();
 </script></body></html>
