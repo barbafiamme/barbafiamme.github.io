@@ -32,7 +32,7 @@ h2{font-size:clamp(25px,6vw,36px)}
 #knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;box-sizing:border-box;border-radius:50%;background:#d3202f;border:3px solid var(--ink);pointer-events:none}
 #gift{right:16px;width:126px;height:126px;background:var(--sun);box-shadow:4px 4px 0 var(--ink);font-family:var(--display);font-size:16px;line-height:1.1;color:var(--ink);cursor:pointer;padding:0}
 #gift b{display:block;font-size:44px;line-height:1.05;font-weight:400}
-#gift.empty{background:#cfd3e6}#gift.now{background:#7fe08a}
+#gift.now{background:#7fe08a}
 #gift:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
 #msg{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 116px);transform:translateX(-50%);font-family:var(--display);font-size:clamp(18px,4.6vw,30px);color:#fff;text-shadow:3px 3px 0 var(--ink),-2px -2px 0 var(--ink);pointer-events:none;z-index:3;text-align:center;width:92%}
 @media (max-width:420px){.pill{font-size:16px;padding:4px 8px}.riv{font-size:13px;padding:1px 7px}#pause{width:48px;height:48px}}
@@ -50,15 +50,15 @@ h2{font-size:clamp(25px,6vw,36px)}
   </div>
 </div>
 <div id="pad" hidden aria-hidden="true"><b>▲</b><b>▼</b><b>◀</b><b>▶</b><div id="knob"></div></div>
-<button id="gift" hidden aria-label="Lancia un regalo"><b>🎁</b><span id="sack">3 su 3</span></button>
+<button id="gift" hidden aria-label="Lascia un regalo"><b>🎁</b><span id="sack">12 regali</span></button>
 <div id="msg" hidden role="status"></div>
 <div class="overlay" id="start"><div class="panel">
   <h1>Babbo Natale <span>consegna</span></h1>
-  <p>È la notte di Natale! Porta i regali in tutte le <b>12 case</b> prima che passino <b>7 minuti</b>.</p>
+  <p>È la notte di Natale! Il sacco è già pieno: lascia <b>un regalo in ogni casa</b>. Le case sono <b>12</b> e hai <b>7 minuti</b>.</p>
   <ul>
     <li>Guida la slitta con la <b>rotella rossa</b> (o con le <b>frecce</b>). La freccia gialla ti dice dove andare.</li>
-    <li>Sopra una casa premi <b>🎁</b> (o la <b>barra spaziatrice</b>): se il cerchio è verde, il regalo entra nel camino!</li>
-    <li>Nel sacco ci sono <b>3 regali</b>. Quando è vuoto, vola sopra la <b>fabbrica degli elfi</b> e si riempie da solo.</li>
+    <li>Sopra una casa premi <b>🎁</b> (o la <b>barra spaziatrice</b>): se il cerchio è verde, il regalo entra nel camino e resta lì!</li>
+    <li>Non devi andare a prendere niente. Se un regalo cade nella neve, torna da solo nel sacco e puoi riprovare.</li>
     <li>Le stelle ti fanno andare più veloce. Attento alle cabine verdi della funivia e alle nuvole scure!</li>
     <li>Anche l'elfo 🧝 e il pupazzo di neve ⛄ consegnano regali: chi sale più in alto sul <b>podio</b>?</li>
   </ul>
@@ -78,7 +78,7 @@ h2{font-size:clamp(25px,6vw,36px)}
 const $=id=>document.getElementById(id);
 const SLUG='babbo-natale-consegna';
 if(window.Classifica)Classifica.register(SLUG,{title:'Babbo Natale consegna',unit:'punti'});
-const INK='#1f1d2b',TOTAL=420,SACK=3,WORLD=6000,VMAX=390;
+const INK='#1f1d2b',TOTAL=420,WORLD=6000,VMAX=390;
 const cv=$('game'),cx=cv.getContext('2d');
 let W=0,H=0,S=1,VW=0,VH=0,offY=0;
 function resize(){const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;
@@ -102,20 +102,20 @@ const sky=[];for(let i=0;i<90;i++)sky.push([Math.random(),Math.random(),rnd(1,2.
 const snow=[];for(let i=0;i<70;i++)snow.push([Math.random(),Math.random(),rnd(1.5,4),rnd(.5,1.2)]);
 
 /* ---------- stato ---------- */
-let st='start',P,gifts,stars,clouds,fx,time,sack,starN,score,last=0,msgT=0,cd=0,camX=0,clock=0,rivals,warned;
+let st='start',P,gifts,stars,clouds,fx,time,starN,score,last=0,msgT=0,cd=0,camX=0,clock=0,rivals,warned;
 function setup(){
   homes.forEach(h=>{h.done=false;h.t=0});
-  P={x:0,y:330,vx:0,vy:0,dir:1,face:1,hit:0,safe:0,turbo:0};gifts=[];fx=[];time=TOTAL;sack=SACK;starN=0;score=0;cd=0;camX=0;warned=false;
+  P={x:0,y:330,vx:0,vy:0,dir:1,face:1,hit:0,safe:0,turbo:0};gifts=[];fx=[];time=TOTAL;starN=0;score=0;cd=0;camX=0;warned=false;
   stars=[];for(let x=-WORLD+400;x<WORLD-300;x+=430)if(Math.abs(x)>300)stars.push({x:x+rnd(-90,90),y:rnd(190,370),on:true,t:0});
   clouds=[];homes.forEach((h,i)=>{if(i%2===0)clouds.push({x:h.x+(h.x<0?-430:430),y:260,ph:i})});
   // l'elfo e il pupazzo: tempo che impiegano a consegnare i loro 12 regali
-  rivals=[{n:'Elfo',k:'elfo',T:rnd(230,285)},{n:'Pupazzo di neve',k:'pupazzo',T:rnd(325,400)}];
+  rivals=[{n:'Elfo',k:'elfo',T:rnd(150,200)},{n:'Pupazzo di neve',k:'pupazzo',T:rnd(240,320)}];
   hud()}
 const used=()=>TOTAL-time,nDone=()=>homes.filter(h=>h.done).length;
 const rivN=r=>Math.min(12,Math.floor(12*used()/r.T+1e-6));
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function hud(){$('done').textContent=nDone();$('rE').textContent=rivN(rivals[0]);$('rP').textContent=rivN(rivals[1]);$('time').textContent=fmt(time);$('tbox').classList.toggle('low',time<60);
-  $('sack').textContent=sack?sack+' su '+SACK:'Vuoto!';$('gift').classList.toggle('empty',!sack)}
+  const m=12-nDone();$('sack').textContent=m+(m===1?' regalo':' regali')}
 function say(t,d){$('msg').textContent=t;$('msg').hidden=false;msgT=d||1.6}
 let ac=null;function beep(notes,type){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.27)})}catch(e){}}
 
@@ -125,9 +125,9 @@ function newGift(){return{x:P.x-P.dir*20,y:P.y+22,vx:P.vx*.45,vy:Math.max(0,P.vy
 const chim=h=>({x:h.x+24,y:h.y-98});
 function catchHome(x,y,vy){return homes.find(h=>!h.done&&Math.abs(x-h.x)<92&&y>=h.y-112&&y-vy*.05<h.y+10)}
 function predict(){const g=newGift();for(let i=0;i<60;i++){g.vy+=G*.033;g.x+=g.vx*.033;g.y+=g.vy*.033;const h=catchHome(g.x,g.y,g.vy);if(h)return{x:h.x,y:h.y-112,h};if(g.y>=ground(g.x))break}return{x:g.x,y:ground(g.x),h:null}}
-function drop(){if(st!=='play'||cd>0)return;if(!sack){say('Sacco vuoto! Vola alla fabbrica degli elfi',1.8);cd=.4;return}
-  gifts.push(newGift());sack--;cd=.45;beep([520,390]);hud()}
-function deliver(h,g){h.done=true;h.t=0;g.dead=true;score+=100;const n=nDone();beep([660,880,1100]);
+function drop(){if(st!=='play'||cd>0||gifts.some(g=>!g.land))return; // un regalo alla volta
+  gifts.push(newGift());cd=.45;beep([520,390]);hud()}
+function deliver(h,g){h.done=true;h.t=0;h.gc=g.c;g.dead=true;score+=100;const n=nDone();beep([660,880,1100]);
   for(let i=0;i<12;i++)fx.push({x:h.x+24,y:h.y-110,vx:rnd(-130,130),vy:rnd(-260,-80),t:0,c:['#ffc93c','#ff6b8a','#7fe08a','#fff'][i%4]});
   if(n===12){hud();finish(true);return}
   say(n===11?'Manca solo una casa!':['Grazie Babbo Natale!','Evviva, un regalo!','Che bello!','Consegnato!'][n%4]);hud()}
@@ -149,7 +149,7 @@ $('gift').addEventListener('pointerdown',e=>{e.preventDefault();drop()});
 addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- partita ---------- */
-function goal(){if(!sack)return FAB;let b=null,bd=1e9;homes.forEach(h=>{const d=Math.abs(h.x-P.x);if(!h.done&&d<bd){bd=d;b=h}});return b||FAB}
+function goal(){let b=null,bd=1e9;homes.forEach(h=>{const d=Math.abs(h.x-P.x);if(!h.done&&d<bd){bd=d;b=h}});return b||FAB}
 function bump(dx,dy,t){if(P.safe>0)return;const d=Math.hypot(dx,dy)||1;P.vx=dx/d*300;P.vy=dy/d*260;P.hit=.55;P.safe=1.5;P.turbo=0;beep([200,150],'square');say(t,1.2);
   for(let i=0;i<8;i++)fx.push({x:P.x,y:P.y,vx:rnd(-160,160),vy:rnd(-200,40),t:0,c:'#ffc93c'})}
 function update(dt){
@@ -160,16 +160,15 @@ function update(dt){
   P.x=clamp(P.x+P.vx*dt,-WORLD,WORLD);P.y+=P.vy*dt;P.face+=(P.dir-P.face)*Math.min(1,dt*9);
   const lim=Math.min(ground(P.x-60),ground(P.x+60),ground(P.x))-58;if(P.y>lim){P.y=lim;P.vy=Math.min(0,P.vy)}if(P.y<135){P.y=135;P.vy=Math.max(0,P.vy)}
   camX+=(P.x+P.vx*.3-camX)*Math.min(1,dt*4);
-  if(sack<SACK&&Math.abs(P.x-FAB.x)<190){sack=SACK;beep([440,550,660,880]);say('Sacco pieno: 3 regali!');for(let i=0;i<8;i++)fx.push({x:P.x-P.dir*50,y:P.y,vx:rnd(-90,90),vy:rnd(-200,-60),t:0,c:['#1f9a5c','#d3202f','#ffc93c'][i%3]})}
   stars.forEach(s=>{if(!s.on){s.t-=dt;if(s.t<=0)s.on=true}else if(Math.abs(s.x-P.x)<85&&Math.abs(s.y-P.y)<62){s.on=false;s.t=40;starN++;score+=10;P.turbo=2.2;beep([990,1320])}});
   clouds.forEach(c=>{c.y=265+Math.sin(clock*.7+c.ph)*95;if(Math.abs(c.x-P.x)<100&&Math.abs(c.y-P.y)<62)bump(P.x-c.x,P.y-c.y,'Brr, che nuvola fredda!')});
   cables.forEach(c=>{if(P.x<c.a.x-150||P.x>c.b.x+150)return;cabins(c,clock).forEach(k=>{if(Math.abs(k.x-P.x)<88&&Math.abs(k.y+26-P.y)<52)bump(P.x-k.x,-90,'Ops, la funivia!')})});
   gifts.forEach(g=>{
     if(g.home){const c=chim(g.home);g.t+=dt*4;g.x+=(c.x-g.x)*Math.min(1,dt*14);g.y+=(c.y+g.t*16-g.y)*Math.min(1,dt*14);if(g.t>=1){if(g.home.done)g.dead=true;else deliver(g.home,g)}return}
-    if(g.land){g.land+=dt;if(g.land>3)g.dead=true;return}
+    if(g.land){g.land+=dt;if(g.land>.7)g.dead=true;return}
     g.vy+=G*dt;g.x+=g.vx*dt;g.y+=g.vy*dt;g.r+=dt*3;
     const h=catchHome(g.x,g.y,g.vy);if(h&&!gifts.some(o=>o.home===h)){g.home=h;g.t=0;return}
-    if(g.y>=ground(g.x)-10){g.y=ground(g.x)-10;g.land=.01;g.r=0;say('È finito nella neve: riprova!',1.3)}});
+    if(g.y>=ground(g.x)-10){g.y=ground(g.x)-10;g.land=.01;g.r=0;say('Nella neve! Torna nel sacco: riprova!',1.5)}});
   gifts=gifts.filter(g=>!g.dead);
   if(st==='play'&&time<=0){time=0;finish(false)}}
 function finish(won){if(st!=='play')return;st='end';hud();
@@ -177,13 +176,13 @@ function finish(won){if(st!=='play')return;st='end';hud();
   const n=nDone(),t=used(),list=[{k:'babbo',n:'Tu',d:n,t:won?t:9999},...rivals.map(r=>({k:r.k,n:r.n,d:rivN(r),t:r.T}))].sort((a,b)=>b.d-a.d||a.t-b.t);
   const pos=list.findIndex(o=>o.k==='babbo')+1;
   $('endT').textContent=won?(pos===1?'Hai vinto! Primo posto! 🏆':'Hai vinto! '+pos+'° sul podio!'):'Tempo scaduto!';
-  $('endP').textContent=won?'Tutte le 12 case hanno il loro regalo, in '+Math.floor(t/60)+(t<120&&t>=60?' minuto e ':' minuti e ')+Math.floor(t%60)+' secondi. Hai preso '+starN+(starN===1?' stella':' stelle')+' e hai fatto '+score+' punti. Buon Natale!'
+  $('endP').textContent=won?'Hai lasciato un regalo in tutte le 12 case, in '+(t<60?'':Math.floor(t/60)+(t<120?' minuto e ':' minuti e '))+Math.floor(t%60)+' secondi. Hai preso '+starN+(starN===1?' stella':' stelle')+' e hai fatto '+score+' punti. Buon Natale!'
     :'Questa volta non hai vinto, ma hai portato '+n+(n===1?' regalo':' regali')+' su 12 e hai fatto '+score+' punti. Bravo! La renna è già pronta per riprovare.';
   beep(won?[523,659,784,1047,1319]:[523,494,440,523]);
   setTimeout(()=>{ui(false);$('msg').hidden=true;$('end').hidden=false;$('end').scrollTop=0;podium(list);
     $('board').innerHTML='';if(window.Classifica)Classifica.mount($('board'),SLUG,score)},won?1100:500)}
 function ui(on){['hud','pad','gift'].forEach(i=>$(i).hidden=!on)}
-function begin(){setup();clear();$('start').hidden=$('end').hidden=true;ui(true);st='play';if(document.activeElement)document.activeElement.blur();beep([660,784,988]);say('Segui la freccia gialla!',2.4)}
+function begin(){setup();clear();$('start').hidden=$('end').hidden=true;ui(true);st='play';if(document.activeElement)document.activeElement.blur();beep([660,784,988]);say('Lascia un regalo in ogni casa!',2.6)}
 function clear(){for(const k in keys)keys[k]=0;pid=null;jx=jy=0;knob.style.transform=''}
 function pause(p){if(p&&st==='play'){st='pause';clear();$('paused').hidden=false}else if(!p&&st==='pause'){st='play';$('paused').hidden=true;if(document.activeElement)document.activeElement.blur()}}
 $('go').onclick=begin;$('again').onclick=begin;$('pause').onclick=()=>pause(true);$('resume').onclick=()=>pause(false);
@@ -244,16 +243,16 @@ function house(h){const {x,y}=h,on=h.done;cx.lineJoin='round';
   box(cx,x-12,y-38,24,38,'#d3202f',2.5);dot(cx,x+7,y-18,2.2,'#ffc93c');
   const w=on?'#ffe36b':'#3db4e6';for(const q of[-44,20]){box(cx,x+q,y-46,24,22,w,2.5);ln(cx,[x+q+12,y-46,x+q+12,y-24],INK,2)}
   if(on){h.t+=.016;for(let i=0;i<3;i++){const k=(clock*.4+i/3)%1;cx.globalAlpha=(1-k)*.7;dot(cx,x+25+Math.sin(k*6+i)*7,y-122-k*52,6+k*9,'#fff')}cx.globalAlpha=1;
-    dot(cx,x+32,y-37,6,'#ffd0a0',1.5);cx.font='800 25px "Baloo 2",sans-serif';cx.textAlign='center';cx.fillStyle='#ff6b8a';cx.fillText('♥',x-32,y-28+Math.sin(clock*4)*2)}
-  else{const b=Math.sin(clock*4)*7;giftBox(cx,x+0,y-172+b,13,'#1f9a5c',0);poly(cx,[x-13,y-150+b,x+13,y-150+b,x,y-134+b],'#ffc93c',2.5)}}
+    dot(cx,x+32,y-37,6,'#ffd0a0',1.5);cx.font='800 25px "Baloo 2",sans-serif';cx.textAlign='center';cx.fillStyle='#ff6b8a';cx.fillText('♥',x-32,y-28+Math.sin(clock*4)*2);
+    const k=Math.min(1,h.t*2.5);if(k>0)giftBox(cx,x+76,y-17,17*k,h.gc||'#1f9a5c',0)}
+  else{const b=Math.sin(clock*4)*7;poly(cx,[x+16,y-176+b,x+34,y-176+b,x+34,y-154+b,x+47,y-154+b,x+25,y-130+b,x+3,y-154+b,x+16,y-154+b],'#ffc93c',3)}}
 function factory(){const {x,y}=FAB;box(cx,x+62,y-190,34,90,'#a8332b',3);box(cx,x+56,y-196,46,11,'#fff',3);
   for(let i=0;i<3;i++){const k=(clock*.3+i/3)%1;cx.globalAlpha=(1-k)*.6;dot(cx,x+79+k*26,y-205-k*70,9+k*14,'#fff')}cx.globalAlpha=1;
   box(cx,x-140,y-108,280,108,'#c8283a',3.5);
   poly(cx,[x-158,y-104,x-104,y-164,x-50,y-104,x,y-164,x+50,y-104,x+104,y-164,x+158,y-104],'#fff',3.5);
   for(const q of[-118,-66,40,92])box(cx,x+q,y-74,30,28,'#ffe36b',3);box(cx,x-26,y-66,52,66,'#1f9a5c',3);ln(cx,[x,y-66,x,y],INK,2.5);
   box(cx,x-112,y-104,224,24,'#fffdf6',3);cx.font='18px Bungee,Impact,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=INK;cx.fillText('FABBRICA ELFI',x,y-91);cx.textBaseline='alphabetic';
-  giftBox(cx,x-98,y-14,13,'#2f6fe4');giftBox(cx,x-68,y-12,11,'#f2c414');giftBox(cx,x+92,y-14,13,'#1f9a5c');
-  if(!sack&&st==='play'){const b=Math.sin(clock*5)*8;poly(cx,[x-24,y-256+b,x+24,y-256+b,x,y-226+b],'#ffc93c',3)}}
+  giftBox(cx,x-98,y-14,13,'#2f6fe4');giftBox(cx,x-68,y-12,11,'#f2c414');giftBox(cx,x+92,y-14,13,'#1f9a5c');}
 function tree(x,s){const y=ground(x)+6;box(cx,x-6*s,y-18*s,12*s,18*s,'#7a3f1c',2);poly(cx,[x,y-92*s,x+17*s,y-64*s,x+10*s,y-64*s,x+26*s,y-40*s,x+15*s,y-40*s,x+34*s,y-16*s,x-34*s,y-16*s,x-15*s,y-40*s,x-26*s,y-40*s,x-10*s,y-64*s,x-17*s,y-64*s],'#178a55',2.5);poly(cx,[x,y-92*s,x+11*s,y-73*s,x+3*s,y-77*s,x-4*s,y-71*s,x-11*s,y-73*s],'#fff')}
 function star(x,y,r,c){const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.48:r;p.push(x+Math.cos(a)*q,y+Math.sin(a)*q)}poly(cx,p,c,2.5)}
 function draw(){
@@ -278,12 +277,12 @@ function draw(){
   if(vis(FAB.x))factory();homes.forEach(h=>vis(h.x)&&house(h));
   stars.forEach(s=>s.on&&vis(s.x)&&star(s.x,s.y+Math.sin(clock*3+s.x)*6,20,'#ffd84a'));
   // mira
-  let pr=null;if(st==='play'&&sack&&P.hit<=0){pr=predict();cx.setLineDash([5,10]);cx.lineWidth=3.5;cx.strokeStyle=pr.h?'#7fe08a':'rgba(255,255,255,.6)';cx.beginPath();cx.moveTo(P.x-P.dir*20,P.y+45);cx.quadraticCurveTo((P.x+pr.x)/2+(pr.x-P.x)*.2,(P.y+pr.y)/2,pr.x,pr.y);cx.stroke();cx.setLineDash([]);
+  let pr=null;if(st==='play'&&P.hit<=0){pr=predict();cx.setLineDash([5,10]);cx.lineWidth=3.5;cx.strokeStyle=pr.h?'#7fe08a':'rgba(255,255,255,.6)';cx.beginPath();cx.moveTo(P.x-P.dir*20,P.y+45);cx.quadraticCurveTo((P.x+pr.x)/2+(pr.x-P.x)*.2,(P.y+pr.y)/2,pr.x,pr.y);cx.stroke();cx.setLineDash([]);
     cx.beginPath();cx.ellipse(pr.x,pr.y,pr.h?58:30,pr.h?17:9,0,0,7);cx.lineWidth=pr.h?6:4;cx.stroke()}
   $('gift').classList.toggle('now',!!(pr&&pr.h));
   gifts.forEach(q=>giftBox(cx,q.x,q.y,13*(q.home?Math.max(.4,1-q.t*.5):1),q.c,q.r));
   if(st!=='start'){if(P.turbo>0)for(let i=0;i<5;i++){cx.globalAlpha=.8-i*.14;star(P.x-P.dir*(105+i*24),P.y+10+Math.sin(clock*12+i)*9,10-i,'#ffd84a')}cx.globalAlpha=P.safe>0&&Math.floor(clock*12)%2?.55:1;
-    let f=P.face;if(Math.abs(f)<.15)f=.15*P.dir;sleigh(cx,P.x,P.y,.9,f,'babbo',clock,sack>0);cx.globalAlpha=1}
+    let f=P.face;if(Math.abs(f)<.15)f=.15*P.dir;sleigh(cx,P.x,P.y,.9,f,'babbo',clock,true);cx.globalAlpha=1}
   clouds.forEach(c=>{if(!vis(c.x))return;for(const [o,q] of[[3,INK],[0,'#66709a']]){dot(cx,c.x-44,c.y+6,28+o,q);dot(cx,c.x,c.y-10,38+o,q);dot(cx,c.x+44,c.y+4,30+o,q);cx.fillStyle=q;cx.fillRect(c.x-46-o,c.y+4,94+o*2,30+o)}
     dot(cx,c.x-13,c.y-4,4,'#fff');dot(cx,c.x+13,c.y-4,4,'#fff');cx.beginPath();cx.arc(c.x,c.y+17,8,3.5,5.9);cx.strokeStyle='#fff';cx.lineWidth=3;cx.stroke()});
   fx.forEach(f=>{cx.globalAlpha=Math.max(0,1-f.t/1.1);dot(cx,f.x,f.y,6,f.c,1.5)});cx.globalAlpha=1;cx.restore();
