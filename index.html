@@ -53,10 +53,11 @@ h1 .b{color:#ff8a1f;background:linear-gradient(180deg,#ffd23f 10%,#ff8a1f 55%,#e
 .card.rock .play{background:#b07cff;color:#fff}
 .card.ladri .play{background:#2f5fd0;color:#fff}
 .card.castle .play{background:#d9342b;color:#fff}
+.card.xmas .play{background:#1f9a5c;color:#fff}
 #player.pirate .close{left:max(206px,calc(50% - 26px));bottom:calc(env(safe-area-inset-bottom,0px) + 30px);width:52px;height:52px;border-radius:50%;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}
 #player.pirate .close::after{content:"⌂";font-size:26px;line-height:1}
-#player.train .close,#player.pool .close,#player.moto .close,#player.rock .close,#player.castle .close{left:calc(50% - 22px);top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;width:44px;height:44px;border-radius:50%;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}
-#player.train .close::after,#player.pool .close::after,#player.moto .close::after,#player.rock .close::after,#player.castle .close::after{content:"⌂";font-size:24px;line-height:1}
+#player.train .close,#player.pool .close,#player.moto .close,#player.rock .close,#player.castle .close,#player.xmas .close{left:calc(50% - 22px);top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;width:44px;height:44px;border-radius:50%;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}
+#player.train .close::after,#player.pool .close::after,#player.moto .close::after,#player.rock .close::after,#player.castle .close::after,#player.xmas .close::after{content:"⌂";font-size:24px;line-height:1}
 .play:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
 .play:focus-visible,.close:focus-visible{outline:3px dashed #2f6fe4;outline-offset:3px}
 .sec-title{font-family:var(--display);font-weight:400;font-size:clamp(24px,5.5vw,34px);line-height:1;margin:6px 0 -8px}
@@ -333,6 +334,33 @@ body.playing{overflow:hidden}
         <p>Sette castelli si sfidano! Scegli il tuo, butta giù le mura col cannone e manda i cavalieri con spada e scudo a conquistare gli altri.</p>
         <div class="chips"><span class="chip">7 castelli</span><span class="chip">Cannoni e cavalli</span><span class="chip">Facile</span></div>
         <button class="play" type="button" data-game="giochi/castelli-combattenti.html" data-kind="castle">Gioca!</button>
+      </div>
+    </article>
+    <article class="card xmas">
+      <svg class="shot" viewBox="0 0 320 180" role="img" aria-label="Babbo Natale vola di notte sulla slitta rossa tirata da una renna, sopra una casetta innevata e una funivia verde, e lancia un regalo nel camino">
+        <rect width="320" height="180" fill="#2b4590"/><circle cx="278" cy="32" r="17" fill="#fff3c4"/>
+        <g fill="#fff"><circle cx="24" cy="22" r="2"/><circle cx="66" cy="44" r="1.6"/><circle cx="112" cy="14" r="2"/><circle cx="208" cy="18" r="1.8"/><circle cx="244" cy="58" r="2"/><circle cx="300" cy="84" r="2"/><circle cx="36" cy="82" r="1.8"/></g>
+        <path d="M-20 180L50 78l70 102ZM210 180l66-94 64 94Z" fill="#7f8bb0"/><path d="M50 78l16 23-8-3-8 9-8-9-8 3ZM276 86l15 21-8-3-7 9-7-9-8 3Z" fill="#fff"/>
+        <path d="M0 156q60-20 130-8t190-2v34H0Z" fill="#8b9097"/><path d="M0 156q60-20 130-8t190-2v9q-120 13-190 3T0 166Z" fill="#fff"/>
+        <path d="M186 126q70 10 134-14" fill="none" stroke="#1f1d2b" stroke-width="2.5"/>
+        <g stroke="#1f1d2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="236" y="130" width="24" height="17" fill="#1f9a5c"/><rect x="242" y="134" width="12" height="7" fill="#3aa0ee" stroke-width="1.5"/>
+          <rect x="166" y="102" width="9" height="18" fill="#a8332b"/><rect x="138" y="122" width="44" height="28" fill="#8a4a22"/><path d="M130 124l30-23 30 23Z" fill="#fff"/><rect x="155" y="133" width="10" height="17" fill="#d3202f"/><rect x="142" y="129" width="9" height="8" fill="#ffe36b" stroke-width="1.5"/><rect x="169" y="129" width="9" height="8" fill="#ffe36b" stroke-width="1.5"/>
+          <rect x="162" y="80" width="14" height="14" fill="#1f9a5c"/><path d="M169 80v14M162 87h14" stroke="#fff"/>
+          <path d="M62 80h62q9 0 8-7M76 72v8M112 72v8" fill="none" stroke="#f7d417" stroke-width="3.5"/>
+          <path d="M66 46q-3-12 7-15l-2-5h10l-2 5q10 4 7 20Z" fill="#8a4a22"/>
+          <path d="M94 56q-1-17 9-17t9 17Z" fill="#e8392f"/><circle cx="103" cy="33" r="7.5" fill="#ffd0a0"/><path d="M95.500 33q0 13 7.500 13t7.500-13q-7.500 4-15 0Z" fill="#fff" stroke-width="1.500"/><path d="M95 29q4-13 14-9-5 3 2 9Z" fill="#d3202f"/><circle cx="93" cy="24" r="3" fill="#fff" stroke-width="1.500"/>
+          <path d="M60 44q8-10 17-3 6 6 8 13h34q3-9 9-5 3 18-14 23H72q-13-3-12-28Z" fill="#d3202f"/>
+          <path d="M68 52q7-7 9 1t-6 5M88 64q4-6 6 0M102 64q4-6 6 0" fill="none" stroke="#f7d417"/>
+          <path d="M116 52l52-1" stroke="#7a3f1c"/>
+          <path d="M158 58l-8 11M166 60l-5 11M188 58l12 9M182 60l9 11" stroke="#7a3f1c" stroke-width="5"/><ellipse cx="174" cy="54" rx="20" ry="8" fill="#7a3f1c"/><path d="M184 50l6-14 9 2-5 16Z" fill="#7a3f1c"/><path d="M193 32l-3-11M197 32l5-10M191 25l-6-4M200 26l6-1" stroke="#a5652f" fill="none"/><ellipse cx="199" cy="36" rx="9" ry="6" fill="#7a3f1c"/><circle cx="208" cy="37" r="3" fill="#f3202f" stroke-width="1.500"/>
+        </g><circle cx="200" cy="34" r="1.500" fill="#fff"/>
+      </svg>
+      <div class="body">
+        <h2>Babbo Natale consegna</h2>
+        <p>Guida la slitta tra le montagne e lancia i regali nei camini: 12 case in 7 minuti! Riuscirai a salire sul gradino più alto del podio?</p>
+        <div class="chips"><span class="chip">12 case</span><span class="chip">Slitta volante</span><span class="chip">Facile</span></div>
+        <button class="play" type="button" data-game="giochi/babbo-natale-consegna.html" data-kind="xmas">Gioca!</button>
       </div>
     </article>
   </main>
