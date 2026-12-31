@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#07040f">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="La Sala dei Record di Barbafiamme: le classifiche mondiali di tutti i giochi.">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
@@ -70,6 +71,7 @@ h1{font-size:clamp(34px,9vw,64px)}
 .coin{position:relative;z-index:1;font-family:'Press Start 2P',ui-monospace,monospace;font-size:9px;color:#a99fd0;letter-spacing:.08em;text-align:center}
 @media (prefers-reduced-motion:reduce){.blink{animation:none}}
 </style>
+<link rel="stylesheet" href="cabinato.css?v=1">
 </head>
 <body>
 <div class="wrap">
@@ -145,7 +147,7 @@ h1{font-size:clamp(34px,9vw,64px)}
     lb.querySelector('small').textContent='primi 20 · di '+(g.nome||'?')+' · '+(cl.asc||unit==='tempo'?'tempo più veloce':'più '+unit);
     boards.append(lb);fill(lb)})}).catch(()=>{})})();
 </script>
-<script src="menu.js?v=2"></script>
-<script src="natale.js?v=1"></script>
+<script src="menu.js?v=5"></script>
+<script src="natale.js?v=2"></script>
 </body>
 </html>

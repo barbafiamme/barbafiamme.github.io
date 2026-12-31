@@ -12,11 +12,10 @@
 
   const css=`
 html.natale{--board:#dcedf5;--dot:#ffffff;--sun:#ffcf3f}
-html.natale body{background-color:var(--board);background-image:radial-gradient(#fff 1.6px,transparent 1.9px),radial-gradient(#fff 1.1px,transparent 1.4px);background-size:22px 22px,34px 34px;background-position:0 0,11px 17px}
-html.natale .tag{background:#c1121f}
+html.natale .tag{background:#c1121f;color:#fff;border-color:#fff}
 html.natale .tag::after{content:" 🎄"}
-html.natale .bf-menu a[aria-current="page"],html.natale .bf-menu .bf-toggle{background:#c1121f;color:#fff}
-html.natale .bf-menu a:hover{background:#e9f7e4}
+html.natale .bf-menu a[aria-current="page"],html.natale .bf-menu .bf-toggle{background:#e0182b;color:#fff;box-shadow:0 0 0 2px #000,0 4px 0 #000,0 0 16px rgba(255,60,80,.75)}
+html.natale .bf-menu a:hover{box-shadow:0 0 0 2px #5dff7a,0 4px 0 #000,0 0 14px rgba(93,255,122,.55)}
 .bf-luci{position:absolute;top:0;left:0;right:0;height:30px;pointer-events:none;z-index:4;overflow:hidden}
 .bf-luci svg{display:block;width:100%;height:30px}
 .bf-luci .l{animation:bfluce 1.8s steps(2,jump-none) infinite}
