@@ -1,12 +1,25 @@
 /* Menu di Barbafiamme: riempie <nav class="bf-menu" data-page="..."></nav> su ogni pagina.
    Su computer: una riga di pulsanti. Su telefono: un pulsante "Menu" che apre una griglia di pulsanti grandi. */
 (function(){
+  /* Icone in pixel art da sala giochi: ogni lettera è un quadretto colorato (il punto è vuoto). */
+  const PAL={R:'#ff4b4b',Y:'#ffd23f',O:'#ff8a1f',W:'#ffffff',C:'#2de2ff',D:'#3a2a1a',G:'#5dff7a',P:'#ff3fa4',V:'#a86bff',S:'#c9c9d6',T:'#f2c48d',K:'#2a1f4a'};
+  const PIX={
+    home:['.....RR.....','....RRRR....','...RRRRRR...','..RRRRRRRR..','.RRRRRRRRRR.','RRRRRRRRRRRR','.YYYYYYYYYY.','.YCCYYYYCCY.','.YCCYDDYCCY.','.YYYYDDYYYY.','.YYYYDDYYYY.','.YYYYDDYYYY.'],
+    amici:['....RRRR....','...RWWRRR...','...RWRRRR...','...RRRRRR...','....RRRR....','.....SS.....','.....SS.....','.....SS.....','..VVVVVVVV..','.VVVVVVVVVV.','VVCVVVVVPVVV','VVVVVVVVVVVV'],
+    record:['.YYYYYYYYYY.','YYWWYYYYYYYY','Y.YWYYYYYY.Y','Y.YWYYYYYY.Y','Y.YYYYYYYY.Y','.YYYYYYYYYY.','..YYYYYYYY..','....YYYY....','.....YY.....','....OOOO....','...OOOOOO...','..OOOOOOOO..'],
+    disegni:['.........PP.','........PPPP','.......YPPPP','......YYYPP.','.....YYYYY..','....YYYYY...','...YYYYY....','..TYYYY.....','.TTTYY......','.TTTT.......','CCTT........','CC..........'],
+    crea:['............','..G......G..','...G....G...','..GGGGGGGG..','.GGWGGGGWGG.','.GGDGGGGDGG.','GGGGGGGGGGGG','G.GGGGGGGG.G','G.G......G.G','...GG..GG...','............','............']
+  };
+  function pix(name){
+    let r='';PIX[name].forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];let n=1;while(row[x+n]===c)n++;if(c!=='.')r+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${PAL[c]}"/>`;x+=n}});
+    return `<svg viewBox="-1 -1 14 14" class="bf-px" aria-hidden="true" focusable="false"><g fill="#000" opacity=".9" transform="translate(1 1)">${r.replace(/fill="[^"]+"/g,'')}</g>${r}</svg>`;
+  }
   const ITEMS=[
-    ['home','index.html','🏠','Home'],
-    ['amici','amici.html','🎮','Piccoli Inventori'],
-    ['record','record.html','🏆','Sala dei Record'],
-    ['disegni','disegni.html','🖍️','Disegni'],
-    ['crea','crea.html','✏️','Crea il tuo gioco']
+    ['home','index.html','Home'],
+    ['amici','amici.html','Piccoli Inventori'],
+    ['record','record.html','Sala dei Record'],
+    ['disegni','disegni.html','Disegni'],
+    ['crea','crea.html','Crea il tuo gioco']
   ];
   const css=`
 .bf-menu{width:100%;font-family:'Bungee','Baloo 2','Trebuchet MS',system-ui,sans-serif}
@@ -17,6 +30,13 @@
 .bf-menu a[aria-current="page"]{background:#ffd23f;color:#000;text-shadow:none;box-shadow:0 0 0 2px #000,0 4px 0 #000,0 0 16px rgba(255,210,63,.75)}
 .bf-menu a:focus-visible,.bf-menu .bf-toggle:focus-visible{outline:3px dashed #ffd23f;outline-offset:3px}
 .bf-menu .bf-toggle{display:none}
+.bf-menu .bf-px{width:24px;height:24px;flex:none;display:block;shape-rendering:crispEdges;image-rendering:pixelated}
+.bf-menu .bf-ico-px{display:block;line-height:0}
+.bf-menu .bf-lab{display:inline-flex;align-items:center;gap:8px}
+.bf-menu a:hover .bf-px,.bf-menu a:focus-visible .bf-px{animation:bf-hop .5s steps(2,start) infinite}
+.bf-menu a[aria-current="page"] .bf-px,.bf-menu .bf-toggle .bf-px{background:#140d2c;border-radius:5px;padding:3px;box-shadow:0 0 0 2px #000,inset 0 0 6px rgba(45,226,255,.35)}
+@keyframes bf-hop{50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.bf-menu a:hover .bf-px,.bf-menu a:focus-visible .bf-px{animation:none}}
 @media (max-width:640px){
   .bf-menu .bf-toggle{display:flex;width:100%;justify-content:space-between;font-size:17px;padding:11px 14px;background:#ffd23f;color:#000;text-shadow:none;box-shadow:0 0 0 2px #000,0 4px 0 #000,0 0 16px rgba(255,210,63,.6)}
   .bf-menu .bf-toggle .bf-ico{font-size:22px;line-height:1}
@@ -24,7 +44,7 @@
   .bf-menu.open ul{display:grid}
   .bf-menu li{min-width:0}
   .bf-menu ul a{width:100%;box-sizing:border-box;flex-direction:column;justify-content:center;gap:3px;min-height:78px;padding:8px 6px;font-size:14px;white-space:normal;text-align:center;line-height:1.15}
-  .bf-menu ul a span[aria-hidden]{font-size:26px;line-height:1}
+  .bf-menu ul a .bf-px{width:34px;height:34px}
   .bf-menu li:last-child:nth-child(odd){grid-column:1/-1}
 }`;
   function build(nav,n){
@@ -32,13 +52,13 @@
     const page=nav.dataset.page||'';nav.setAttribute('aria-label','Menu del sito');
     const listId='bf-menu-list-'+n,cur=ITEMS.find(i=>i[0]===page);
     const tg=document.createElement('button');tg.type='button';tg.className='bf-toggle';tg.setAttribute('aria-expanded','false');tg.setAttribute('aria-controls',listId);
-    const lab=document.createElement('span');lab.textContent=cur?cur[2]+' '+cur[3]:'Menu';
+    const lab=document.createElement('span');lab.className='bf-lab';if(cur){lab.innerHTML=pix(cur[0]);lab.append(document.createTextNode(cur[2]))}else lab.textContent='Menu';
     const ico=document.createElement('span');ico.className='bf-ico';ico.setAttribute('aria-hidden','true');ico.textContent='☰';
     const sr=document.createElement('span');sr.textContent='Menu';sr.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)';
     tg.append(lab,sr,ico);
     const ul=document.createElement('ul');ul.id=listId;
-    ITEMS.forEach(([id,href,ic,label])=>{const li=document.createElement('li'),a=document.createElement('a');a.href=href;
-      const i=document.createElement('span');i.setAttribute('aria-hidden','true');i.textContent=ic;a.append(i,document.createTextNode(label));
+    ITEMS.forEach(([id,href,label])=>{const li=document.createElement('li'),a=document.createElement('a');a.href=href;
+      const i=document.createElement('span');i.setAttribute('aria-hidden','true');i.className='bf-ico-px';i.innerHTML=pix(id);a.append(i,document.createTextNode(label));
       if(id===page)a.setAttribute('aria-current','page');a.addEventListener('click',()=>set(false));li.append(a);ul.append(li)});
     function set(o){nav.classList.toggle('open',o);tg.setAttribute('aria-expanded',o);ico.textContent=o?'✕':'☰'}
     tg.addEventListener('click',()=>set(!nav.classList.contains('open')));
