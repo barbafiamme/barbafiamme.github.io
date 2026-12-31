@@ -2,17 +2,18 @@
    Su computer: una riga di pulsanti. Su telefono: un pulsante "Menu" che apre una griglia di pulsanti grandi. */
 (function(){
   /* Icone in pixel art da sala giochi: ogni lettera è un quadretto colorato (il punto è vuoto). */
-  const PAL={R:'#ff4b4b',Y:'#ffd23f',O:'#ff8a1f',W:'#ffffff',C:'#2de2ff',D:'#3a2a1a',G:'#5dff7a',P:'#ff3fa4',V:'#a86bff',S:'#c9c9d6',T:'#f2c48d',K:'#2a1f4a'};
+  const PAL={R:'#ff2a6d',Y:'#faff00',O:'#ff7b00',W:'#ffffff',C:'#00f0ff',D:'#1a0f2e',G:'#39ff14',P:'#ff2bd6',V:'#b026ff',S:'#e8e8ff',T:'#ffb347',K:'#12082a'};
+  const GLOW={home:'#ff2bd6',amici:'#ff2a6d',record:'#faff00',disegni:'#00f0ff',crea:'#39ff14'};
   const PIX={
-    home:['.....RR.....','....RRRR....','...RRRRRR...','..RRRRRRRR..','.RRRRRRRRRR.','RRRRRRRRRRRR','.YYYYYYYYYY.','.YCCYYYYCCY.','.YCCYDDYCCY.','.YYYYDDYYYY.','.YYYYDDYYYY.','.YYYYDDYYYY.'],
+    home:['.PPPPPPPPPP.','.PYYYYYYYYP.','.VVVVVVVVVV.','.VKKKKKKKKV.','.VKCCCCCCKV.','.VKCWCCCCKV.','.VKCCCCCCKV.','.VKKKKKKKKV.','VVVGVVVVPVVV','VVVVVVVVVVVV','.VVVVOOVVVV.','.VVVVVVVVVV.'],
     amici:['....RRRR....','...RWWRRR...','...RWRRRR...','...RRRRRR...','....RRRR....','.....SS.....','.....SS.....','.....SS.....','..VVVVVVVV..','.VVVVVVVVVV.','VVCVVVVVPVVV','VVVVVVVVVVVV'],
     record:['.YYYYYYYYYY.','YYWWYYYYYYYY','Y.YWYYYYYY.Y','Y.YWYYYYYY.Y','Y.YYYYYYYY.Y','.YYYYYYYYYY.','..YYYYYYYY..','....YYYY....','.....YY.....','....OOOO....','...OOOOOO...','..OOOOOOOO..'],
-    disegni:['.........PP.','........PPPP','.......YPPPP','......YYYPP.','.....YYYYY..','....YYYYY...','...YYYYY....','..TYYYY.....','.TTTYY......','.TTTT.......','CCTT........','CC..........'],
+    disegni:['.........PP.','........PPPP','.......CPPPP','......CCCPP.','.....CCCCC..','....CCCCC...','...CCCCC....','..TCCCC.....','.TTTCC......','.TTTT.......','PPTT........','PP..........'],
     crea:['............','..G......G..','...G....G...','..GGGGGGGG..','.GGWGGGGWGG.','.GGDGGGGDGG.','GGGGGGGGGGGG','G.GGGGGGGG.G','G.G......G.G','...GG..GG...','............','............']
   };
   function pix(name){
     let r='';PIX[name].forEach((row,y)=>{let x=0;while(x<row.length){const c=row[x];let n=1;while(row[x+n]===c)n++;if(c!=='.')r+=`<rect x="${x}" y="${y}" width="${n}" height="1" fill="${PAL[c]}"/>`;x+=n}});
-    return `<svg viewBox="-1 -1 14 14" class="bf-px" aria-hidden="true" focusable="false"><g fill="#000" opacity=".9" transform="translate(1 1)">${r.replace(/fill="[^"]+"/g,'')}</g>${r}</svg>`;
+    return `<svg viewBox="-1 -1 14 14" class="bf-px" style="--g:${GLOW[name]}" aria-hidden="true" focusable="false"><g fill="#000" opacity=".9" transform="translate(1 1)">${r.replace(/fill="[^"]+"/g,'')}</g>${r}</svg>`;
   }
   const ITEMS=[
     ['home','index.html','Home'],
@@ -30,7 +31,8 @@
 .bf-menu a[aria-current="page"]{background:#ffd23f;color:#000;text-shadow:none;box-shadow:0 0 0 2px #000,0 4px 0 #000,0 0 16px rgba(255,210,63,.75)}
 .bf-menu a:focus-visible,.bf-menu .bf-toggle:focus-visible{outline:3px dashed #ffd23f;outline-offset:3px}
 .bf-menu .bf-toggle{display:none}
-.bf-menu .bf-px{width:24px;height:24px;flex:none;display:block;shape-rendering:crispEdges;image-rendering:pixelated}
+.bf-menu .bf-px{width:24px;height:24px;flex:none;display:block;overflow:visible;shape-rendering:crispEdges;image-rendering:pixelated;filter:drop-shadow(0 0 1.5px var(--g)) drop-shadow(0 0 5px var(--g))}
+.bf-menu a:hover .bf-px{filter:drop-shadow(0 0 2px var(--g)) drop-shadow(0 0 9px var(--g)) brightness(1.15)}
 .bf-menu .bf-ico-px{display:block;line-height:0}
 .bf-menu .bf-lab{display:inline-flex;align-items:center;gap:8px}
 .bf-menu a:hover .bf-px,.bf-menu a:focus-visible .bf-px{animation:bf-hop .5s steps(2,start) infinite}
