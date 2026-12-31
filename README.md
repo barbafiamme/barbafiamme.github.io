@@ -10,3 +10,6 @@ Apri `impostazioni.json` su GitHub, premi la matita ✏️ e cambia `"crea"`:
 - `"crea": false` → la pagina mostra **[In Lavorazione]** con il testo di `"messaggio"`; spariscono il modulo, i pulsanti "Crea il tuo gioco" e "Cambialo".
 
 Poi "Commit changes": dopo un paio di minuti il sito è aggiornato.
+
+## Aspetto "cabinato anni '80"
+Tutte le pagine caricano `cabinato.css` (ultima riga prima di `</head>`): colori al neon, insegna luminosa, schede come piccoli cabinati con schermo e joystick, righe da vecchio televisore e pavimento a griglia. Togliendo quella riga una pagina torna all'aspetto di prima. I giochi non lo usano.
