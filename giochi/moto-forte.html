@@ -120,9 +120,10 @@ const RF=[.77,.81,.84,.86,.88],GAP=[2500,5500,8500,12000,15000],LANE=[-.45,.4,-.
 const RCOL=[['#f59a1b','#1f9d4a','#ffd23a','#1f9d4a'],['#8fd14f','#2b2b33','#d8f06a','#1f7a3a'],['#ff6b5f','#2a4fd0','#ffa3c0','#2a4fd0'],['#2a4fd0','#ff8a8a','#8a6cf0','#ff6b8a'],['#ffd23a','#e3342f','#ff8a1f','#e3342f']],RNUM=[7,12,21,33,55];
 const CANP=[.16,.32,.48,.64,.80],CANL=[-.4,.35,-.2,.45,-.35];
 // circuito chiuso: il rettilineo dei box e del traguardo, poi le curve, poi di nuovo il rettilineo (2 giri)
-const LAPS=2,STR=140,FL=12,PS=66,BOXL=6,PITIN=36,PITOUT=15,SCALE=.6;
+const LAPS=2,STR=140,FL=12,PS=66,BOXL=4,PITIN=36,PITOUT=15,SCALE=.6;
 // moto da scegliere: spd velocità, acc_ ripresa, hp resistenza (cuori), tk consumi (serbatoio: più alto = consuma meno)
 // mid e sh: secondo colore e colore in fondo della sfumatura (tutte le moto sono sfumate)
+const RIV=i=>({body:RCOL[i][0],suit:RCOL[i][1],acc:'#ffffff',mid:RCOL[i][2],sh:RCOL[i][3],num:RNUM[i],riv:i});
 const BIKES=[
  {n:'Diavolo Rosso',e:'😈',body:'#e3342f',suit:'#2b2b33',acc:'#ffd23a',mid:'#e3342f',sh:'#ff9a1f',spd:1.08,acc_:.8,hp:2,tk:.85,st:[4,2,2,2]},
  {n:'Artiglio',e:'🦅',body:'#ffd23a',suit:'#e3342f',acc:'#ffffff',mid:'#ffd23a',sh:'#ff7a1f',spd:1.0,acc_:1.8,hp:3,tk:.95,st:[3,4,3,2]},
@@ -132,11 +133,16 @@ const BIKES=[
  {n:'Drago Smeraldo',e:'🐲',body:'#14a05a',suit:'#ffd23a',acc:'#ffffff',mid:'#3fe0b0',sh:'#0b5a6b',spd:1.0,acc_:1.2,hp:3,tk:1.1,st:[3,3,3,3]},
  {n:'Fenice del Tramonto',e:'🌅',body:'#f0502a',suit:'#6b3f22',acc:'#ffb347',mid:'#ffb347',sh:'#8a3fd0',spd:1.02,acc_:1.3,hp:3,tk:1.05,st:[3,3,3,3]},
  {n:'Camaleonte Turbo',e:'🦎',body:'#22b455',suit:'#22b455',acc:'#38c6f4',mid:'#38c6f4',sh:'#7a4522',spd:1.01,acc_:1.5,hp:3,tk:.98,st:[3,4,3,2]},
- // la prima moto avversaria (numero 7), ora anche da scegliere: stessi colori e stesso numero
- {n:'Tigre Feroce',e:'🐯',body:RCOL[0][0],suit:RCOL[0][1],acc:'#ffffff',mid:RCOL[0][2],sh:RCOL[0][3],num:RNUM[0],riv:0,spd:1.05,acc_:1.25,hp:2,tk:1.1,st:[4,3,2,3]}
+ // le cinque moto avversarie, tutte anche da scegliere: stessi colori e stesso numero che hanno in pista
+ {n:'Tigre Feroce',e:'🐯',...RIV(0),spd:1.05,acc_:1.25,hp:2,tk:1.1,st:[4,3,2,3]},
+ {n:'Cavalletta Lampo',e:'🦗',...RIV(1),spd:1.0,acc_:1.6,hp:3,tk:1.0,st:[3,4,3,2]},
+ {n:'Fenicottero Razzo',e:'🦩',...RIV(2),spd:1.06,acc_:1.0,hp:3,tk:.95,st:[4,2,3,2]},
+ {n:'Piovra Elettrica',e:'🐙',...RIV(3),spd:.98,acc_:1.2,hp:4,tk:1.0,st:[2,3,4,3]},
+ {n:'Leone di Fuoco',e:'🦁',...RIV(4),spd:1.0,acc_:1.25,hp:3,tk:1.3,st:[3,3,3,4]}
 ];
-// se scegli una moto avversaria, al suo posto in gara corre questa: così non ci sono due moto uguali
-const RALT={col:['#e3342f','#2b2b33','#e3342f','#ff9a1f'],num:1};
+// se scegli una moto avversaria, al suo posto in gara corre il Diavolo Rosso: così non ci sono due moto uguali
+// e in pista ci sono sempre e solo moto che si possono scegliere
+const RALT={col:[BIKES[0].body,BIKES[0].suit,BIKES[0].mid,BIKES[0].sh],num:1,acc:BIKES[0].acc};
 let selB=0,B=BIKES[0];
 const PITLEN=BIKES.length*BOXL;
 const TRACKS=[
@@ -405,7 +411,7 @@ function newRace(){
   st={x:0,z:PZ+300,sp:0};hearts=B.hp;turbo=0;charges=1;tank=finishZ*.85*B.tk;fuel=tank;tyreMax=(lapLen+PS+PITLEN)*SEG*1.12;tyre=tyreMax;parts=[];offNow=false;inSand=false;lapN=0;
   cans=CANP.map((f,i)=>({z:Math.round(finishSeg*f)*SEG+SEG/2,o:CANL[i],got:false}));bump=0;tm=0;bg=0;lean=0;steerV=0;
   pits.forEach(p=>p.used=false);
-  rivals=RF.map((f,i)=>({z:st.z+GAP[i],f,lane:LANE[i],ph:i*1.7,ox:LANE[i],dg:0,col:B.riv===i?RALT.col:RCOL[i],num:B.riv===i?RALT.num:RNUM[i],behind:false,passed:false}));
+  rivals=RF.map((f,i)=>({z:st.z+GAP[i],f,lane:LANE[i],ph:i*1.7,ox:LANE[i],dg:0,col:B.riv===i?RALT.col:RCOL[i],num:B.riv===i?RALT.num:RNUM[i],acc:B.riv===i?RALT.acc:'#ffffff',behind:false,passed:false}));
 }
 function flash(t,ms){const m=$('msg');m.textContent=t;m.hidden=false;flashT=(ms||1400)/1000}
 function setT(id,v){const e=$(id);if(e._v!==v){e._v=v;e.textContent=v}}
@@ -617,7 +623,7 @@ function render(){
       const xx=a.x+(b.x-a.x)*d.pct,yy=a.y+(b.y-a.y)*d.pct,ww=a.w+(b.w-a.w)*d.pct;
       if(d.t==='p'){FG=0;sPit(xx+ww*d.o,yy,ww/ROADW,d.p,d.j)}
       else if(d.t==='f')sCan(xx+ww*d.o,yy,ww/ROADW,tm+d.o*9);
-      else bike(xx+ww*d.o,yy,380*ww/ROADW,d.r.col[0],d.r.col[1],clamp(sg.curve*.14+Math.cos(tm*.8+d.r.ph)*.05,-.45,.45),'#ffffff',d.r.num,0,d.r.col[2],d.r.col[3]);
+      else bike(xx+ww*d.o,yy,380*ww/ROADW,d.r.col[0],d.r.col[1],clamp(sg.curve*.14+Math.cos(tm*.8+d.r.ph)*.05,-.45,.45),d.r.acc,d.r.num,0,d.r.col[2],d.r.col[3]);
     });
     ctx.globalAlpha=1;
   }
