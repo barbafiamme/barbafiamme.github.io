@@ -53,6 +53,11 @@ h2{font-size:clamp(26px,6vw,36px)}
 #banner{position:fixed;left:0;right:0;top:38%;text-align:center;font-family:var(--display);font-size:clamp(24px,7vw,46px);color:var(--sun);
   -webkit-text-stroke:2px var(--ink);text-shadow:3px 3px 0 var(--ink);pointer-events:none;padding:0 16px;z-index:3}
 #banner.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
+/* scelta della bicicletta */
+#bici{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:520px){#bici{grid-template-columns:repeat(2,1fr)}}
+.pick{font-family:var(--body);font-weight:800;font-size:16px;line-height:1.15;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 4px;cursor:pointer;min-height:84px;touch-action:manipulation}
+.pick svg{display:block;width:84px;height:54px;margin:0 auto 2px}.pick small{display:block;font-weight:700;font-size:13px;color:#4a4760}
+.pick[aria-pressed=true]{background:#ffe9a8;box-shadow:0 0 0 4px #f47b20}.pick:focus-visible{outline:3px dashed #2f6fe4;outline-offset:5px}
 @media (prefers-reduced-motion:reduce){.panel,#banner.pop,.pill.bump{animation:none}}
 </style>
 </head><body>
@@ -73,7 +78,7 @@ h2{font-size:clamp(26px,6vw,36px)}
   </div>
 </div>
 <div id="banner" hidden></div>
-<div id="hint" hidden style="left:50%;transform:translateX(-50%);bottom:auto;top:24%;white-space:nowrap">◀ ▶ sterza · la bici pedala da sola</div>
+<div id="hint" hidden style="left:50%;transform:translateX(-50%);bottom:auto;top:24%;white-space:nowrap">📱 piega per sterzare, o usa ◀ ▶</div>
 <div id="controls" hidden style="justify-content:space-between">
   <div class="row" style="pointer-events:auto;gap:12px"><button class="ctl steer" data-steer="-1" type="button" aria-label="Sterza a sinistra">◀</button><button class="ctl steer" data-steer="1" type="button" aria-label="Sterza a destra">▶</button></div>
   <button class="ctl" id="actBtn" type="button" aria-label="Scatto: corri!">CORRI! ⚡</button>
@@ -83,12 +88,14 @@ h2{font-size:clamp(26px,6vw,36px)}
 <section id="menu" class="overlay">
   <div class="panel">
     <h1>Biciclette <span>corri corri corri!</span></h1>
-    <p>Pedala in campagna, nel bosco, in città e tra le palme. Arriva primo alla bandiera!</p>
+    <p><b>Scegli la tua bicicletta!</b></p>
+    <div id="bici" role="group" aria-label="Scegli la bicicletta"></div>
     <ul>
-      <li><b class="ico">◀▶</b> Sterza: la bici pedala da sola.</li>
+      <li><b class="ico">📱</b> Piega il telefono o il tablet: si piega anche la bici!</li>
+      <li><b class="ico">◀▶</b> Oppure sterza con le frecce.</li>
+      <li><b class="ico">🤸</b> Passa sulla rampa gialla e salta!</li>
       <li><b class="ico">🚧</b> Strada occupata? Passa dalla parte <b style="color:#14804a">verde</b>.</li>
       <li><b class="ico">⚡</b> Prendi le borracce e premi <b>CORRI!</b></li>
-      <li><b class="ico">🏁</b> Attraversa 3 gallerie fino alla bandiera.</li>
     </ul>
     <div class="row">
       <button class="btn" id="go" type="button">Si parte! 🏁</button>
@@ -111,7 +118,7 @@ h2{font-size:clamp(26px,6vw,36px)}
     <h2 id="endTitle"></h2>
     <p id="endText"></p>
     <div class="stats" id="endStats"></div>
-    <div class="row"><button class="btn" id="again" type="button">Ancora! 🔁</button></div>
+    <div class="row"><button class="btn" id="again" type="button">Ancora! 🔁</button><button class="btn ghost" id="cambia" type="button">🚲 Cambia bici</button></div>
     <div id="board"></div>
   </div>
 </section>
@@ -122,7 +129,7 @@ h2{font-size:clamp(26px,6vw,36px)}
 'use strict';
 /* ===================== GIOCO: impostazioni ===================== */
 const SLUG='biciclette-corri', TITOLO='Biciclette corri corri corri!', UNITA='tempo', ASC=true; // ASC:true solo se vince il tempo più basso
-const LEGGI='Pedala in campagna, nel bosco, in città e tra le palme. La bici va da sola: tu sterza con le frecce. Se la strada è occupata, passa dalla parte verde. Prendi le borracce e premi corri. Arriva primo alla bandiera!';
+const LEGGI='Scegli la tua bicicletta. La bici va da sola: piega il telefono o il tablet per sterzare, oppure usa le frecce. Passa sulla rampa gialla e salta! Se la strada è occupata, passa dalla parte verde. Prendi le borracce e premi corri. Arriva primo alla bandiera!';
 
 /* ===================== MOTORE: utilità ===================== */
 const $=id=>document.getElementById(id);
@@ -199,7 +206,9 @@ const input={x:0,y:0,act:false,actPressed:false,pointer:null,keys:new Set(),touc
     this.x=x;this.y=y;this.actPressed=act&&!this.act;this.act=act}};
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyP'||e.code==='Escape'){if(G.state==='play')pausa(true);else if(G.paused)pausa(false);return}
-  if((e.code==='Enter'||e.code==='Space')&&!e.repeat){const b=['go','resume','again'].map($).find(b=>b&&!b.closest('[hidden]'));if(b&&G.state!=='play'){b.click();return}}
+  if(G.state==='menu'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){scegli((scelta+(e.code==='ArrowLeft'?3:1))%4,true);return}
+  if((e.code==='Enter'||e.code==='Space')&&document.activeElement&&document.activeElement.matches('.pick[aria-pressed=false],#cambia,#readBtn'))return;
+  if((e.code==='Enter'||e.code==='Space')&&!e.repeat){const b=['go','resume','again'].map($).find(b=>b&&!b.closest('[hidden]'));if(b&&G.state!=='play'){e.preventDefault();b.click();return}}
   input.keys.add(e.code)});
 addEventListener('keyup',e=>input.keys.delete(e.code));
 addEventListener('blur',()=>input.keys.clear());
@@ -248,14 +257,14 @@ $('muteBtn').onclick=()=>{Audio.unlock();Audio.setMuted(!Audio.muted);Audio.sfx(
 if(voce.ok){$('readBtn').hidden=false;$('readBtn').onclick=()=>{Audio.unlock();voce.parla(LEGGI)}}
 function show(id){['menu','pausa','end'].forEach(s=>$(s).hidden=s!==id);$('hud').hidden=id!==null;$('controls').hidden=id!==null||!input.touch}
 
-function start(){Audio.unlock();voce.zitto();Audio.sfx('click');show(null);G.state='play';G.paused=false;G.t=0;G.score=0;acc=0;newGame();Audio.startMusic();
+function start(){Audio.unlock();piegaStart();voce.zitto();Audio.sfx('click');show(null);G.state='play';G.paused=false;G.t=0;G.score=0;acc=0;newGame();Audio.startMusic();
   $('hint').hidden=!input.touch;setTimeout(()=>$('hint').hidden=true,3500);}
 function finish(){if(G.state!=='play')return;G.state='end';input.pointer=null;input.btn=false;Audio.stopMusic();Audio.sfx('fine');vibra([30,40,30]);
   if(G.onEnd)G.onEnd();
   const pts=Math.max(1,Math.round(G.score)); // il punteggio salvato è SEMPRE > 0 (per il tempo: centesimi di secondo)
   const old=store.get('record',0),nuovo=!old||(ASC?pts<old:pts>old),best=nuovo?pts:old;store.set('record',best);
   const m=messaggioFinale(pts,nuovo&&!!old);$('endTitle').textContent=m.titolo;$('endText').textContent=m.testo;
-  $('endStats').innerHTML=`<span>⭐ ${fmt(pts)}</span><span>🏆 record: ${fmt(best)}</span>`;show('end');voce.parla(m.titolo+'. '+m.testo);
+  $('endStats').innerHTML=`<span>⭐ ${fmt(pts)}</span><span>🏆 record: ${fmt(best)}</span><span>🤸 salti: ${salti}</span>`;show('end');voce.parla(m.titolo+'. '+m.testo);
   fx.burst(W/2,H/3,60,['#ffc93c','#e63946','#3ec1d3','#7bd389'],{speed:320,life:1.4});
   // Classifica a OGNI fine partita, fuori da qualsiasi if su vittoria o posto
   if(window.Classifica)Classifica.mount($('board'),SLUG,pts)}
@@ -284,11 +293,34 @@ const LEN={corta:25,media:50,lunga:100};
 const eIn=(a,b,p)=>a+(b-a)*p*p,eInOut=(a,b,p)=>a+(b-a)*(-Math.cos(p*Math.PI)/2+.5);
 let segs=[],trackLen=0,FINISH=0,cdepth=CDEPTH0,playerZ=CAMH*CDEPTH0,bgOff=0,HZ=0,carW=0;
 let P,rivals,place,raceT,countdown,cdShown=99,vento=null,steerBtn=0,lastVib=0,urti=0,avvisi=0;
-// I quattro ciclisti del disegno. Il primo è quello sotto il ponte: lo guida il bambino.
-const TU={id:'tu',casco:'#2f8f4e',maglia:'#f47b20',gambe:'#2b5fb0',bici:'#1fa34a'};
-const ALTRI=[{id:'azzurra',casco:'#e02b38',maglia:'#ffd91f',gambe:'#2f9e57',bici:'#35b8e6'},
-  {id:'gialla',casco:'#2a86c8',maglia:'#ff8c2e',gambe:'#d3202f',bici:'#ffe02e'},
-  {id:'viola',casco:'#3f9a4c',maglia:'#7a4a2a',gambe:'#14804a',bici:'#7b50d0'}];
+// I quattro ciclisti del disegno, ognuno con la sua bici: il bambino ne sceglie una, gli altri tre corrono contro di lui.
+// vel = velocità massima, acc = ripresa, curva = sterzo, salto = spinta sulla rampa
+const CICLISTI=[
+  {id:'verde',nome:'Ranocchia',dote:'💚 brava in tutto',vel:1,acc:1.1,curva:1.05,salto:1.05,casco:'#2f8f4e',maglia:'#f47b20',gambe:'#2b5fb0',bici:'#1fa34a'},
+  {id:'azzurra',nome:'Saetta',dote:'⚡ la più veloce',vel:1.03,acc:1,curva:.88,salto:1,casco:'#e02b38',maglia:'#ffd91f',gambe:'#2f9e57',bici:'#35b8e6'},
+  {id:'gialla',nome:'Molla',dote:'🤸 salta più in alto',vel:1,acc:1,curva:1,salto:1.2,casco:'#2a86c8',maglia:'#ff8c2e',gambe:'#d3202f',bici:'#ffe02e'},
+  {id:'viola',nome:'Piroetta',dote:'🌀 curva benissimo',vel:1,acc:1.3,curva:1.25,salto:1,casco:'#3f9a4c',maglia:'#7a4a2a',gambe:'#14804a',bici:'#7b50d0'}];
+let scelta=clamp(store.get('bici',0)|0,0,3),TU=CICLISTI[scelta],salti=0;
+// la bici di lato, per i pulsanti del menu: ognuna ha il suo accessorio (cestino, saetta, molle, nastri)
+const EXTRA={verde:'<path d="M69 13h15l-3 12H72Z" fill="#c98a4b"/>',azzurra:'<path d="M22 8 8 20h8L9 31 25 17h-8l8-9Z" fill="#ffc93c"/>',
+  gialla:'<path d="M35 24l8 3-8 3 8 3-8 3" fill="none" stroke="#e63946" stroke-width="3.5"/><path d="M70 24l8 3-8 3 8 3-8 3" fill="none" stroke="#e63946" stroke-width="3.5"/>',
+  viola:'<path d="M70 14q-7 3-5 10M72 14q-2 6 2 11M69 13q-10 0-12 7" fill="none" stroke="#ff5fa2" stroke-width="3.5"/>'};
+CICLISTI.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='pick';
+  b.innerHTML=`<svg viewBox="0 0 100 64" aria-hidden="true" stroke="#1f1d2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff"><circle cx="22" cy="44" r="16"/><circle cx="78" cy="44" r="16"/></g>${[['#1f1d2b',9],[c.bici,5]].map(([k,w])=>`<path d="M22 44 37 21H69L78 44M37 21 48 44 69 21M22 44H48M69 21 67 12H75" fill="none" stroke="${k}" stroke-width="${w}"/>`).join('')}<path d="M28 15h16" stroke-width="7"/><path d="M36 15v6"/><circle cx="48" cy="44" r="5" fill="#77758a"/>${EXTRA[c.id]}</svg>${c.nome}<small>${c.dote}</small>`;
+  b.onclick=()=>{Audio.unlock();Audio.sfx('click');scegli(i)};$('bici').append(b)});
+function scegli(i,fuoco){scelta=i;TU=CICLISTI[i];store.set('bici',i);[...$('bici').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));if(fuoco)$('bici').children[i].focus();newGame()}
+$('cambia').onclick=()=>{Audio.sfx('click');voce.zitto();G.state='menu';newGame();show('menu')};
+
+/* --- il telefono o il tablet si piega, e la bici si piega con lui ---
+   Si usa la gravità lungo il lato dello schermo: funziona dritto, sdraiato e anche tenendolo in verticale come un volante. */
+let piega=0,piegaOn=false,piegaAscolta=false;
+function onPiega(e){if(e.gamma==null&&e.beta==null)return;const R=Math.PI/180,b=(e.beta||0)*R,g=(e.gamma||0)*R;
+  const an=((((screen.orientation&&screen.orientation.angle)??window.orientation??0)%360)+360)%360;
+  const giu=an===90?Math.sin(b):an===270?-Math.sin(b):(an===180?-1:1)*Math.cos(b)*Math.sin(g);
+  const gradi=Math.asin(clamp(giu,-1,1))/R;piega=Math.sign(gradi)*clamp((Math.abs(gradi)-3)/19,0,1);piegaOn=true}
+function piegaStart(){if(!input.touch||piegaAscolta)return;const D=window.DeviceOrientationEvent;if(!D)return;
+  // su iPhone e iPad bisogna chiedere il permesso, subito dopo il tocco su "Si parte!"
+  try{piegaAscolta=true;addEventListener('deviceorientation',onPiega);if(typeof D.requestPermission==='function')D.requestPermission().catch(()=>{piegaAscolta=false;removeEventListener('deviceorientation',onPiega)})}catch(_){}}
 
 if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()};
 document.querySelectorAll('[data-steer]').forEach(b=>{const v=+b.dataset.steer;
@@ -311,6 +343,16 @@ const INTOPPO={campagna:'fieno',bosco:'tronco',citta:'transenna',mare:'transenna
 function occupata(n,side){for(let i=n-45;i<=n+30;i++)segs[i].lane=side;
   for(const k of[0,14,28])segs[n+k].block={side,t:INTOPPO[segs[n].z],giu:0};
   segs[n-45].sprites.push({t:side>0?'cartello-s':'cartello-d',off:side*1.4});segs[n+14].items.push({off:-side*.5,preso:false})}
+// Rampa gialla: chi ci passa sopra salta. Cerca il punto più dritto vicino a n, lontano da gallerie e strade occupate.
+const RAMPA=.44,VOLO=1800,GRAV=3600;
+function rampa(n,off){let best=null,bs=1e9;for(let m=n-110;m<n+110;m++){let c=0,ok=true;
+    for(let i=m-26;i<=m+80&&ok;i++){const s=segs[i];if(!s||s.tun||s.lane||s.rampa||i<START+40||i>FINISH-50)ok=false;else if(i>=m-10&&i<m+45)c+=Math.abs(s.curve)}
+    if(ok&&c+Math.abs(m-n)*.3<bs){bs=c+Math.abs(m-n)*.3;best=m}}
+  if(best===null)return;segs[best].rampa={off};for(let i=best-15;i<best;i++)segs[i].guida=off;
+  for(let i=best-3;i<best+60;i++)segs[i].items=[];segs[best+16].items.push({off,preso:false,alto:true})}
+// vale per tutti i ciclisti: chi attraversa una rampa prende il volo
+function volo(r,da,a,dt){let su=false;if(!r.h)for(let n=da+1;n<=a;n++){const q=segs[n]&&segs[n].rampa;if(q&&Math.abs(r.x-q.off)<RAMPA+.06){r.vh=VOLO*(.75+.25*Math.min(1,r.speed/MAX))*r.c.salto;r.h=1;su=true}}
+  if(r.h>0){r.vh-=GRAV*dt;r.h=Math.max(0,r.h+r.vh*dt)}return su}
 function buildTrack(){segs=[];const z={};
   const inizia=n=>{zona=n;z[n]=[segs.length,0]},chiudi=()=>z[zona][1]=segs.length;
   inizia('campagna');
@@ -337,6 +379,8 @@ function buildTrack(){segs=[];const z={};
   for(let n=70;n<FINISH-60;n+=190)if(!segs[n].tun)segs[n].items.push({off:rr(-.6,.6),preso:false});
   // tratti con mezza strada occupata: due in ogni ambiente, lato a caso
   for(const k in z){const[a,b]=z[k],L=b-a;for(const q of k==='campagna'?[.45,.82]:[.35,.78])occupata(a+L*q|0,lato())}
+  // qualche salto: due in campagna e uno in ogni altro ambiente
+  for(const[k,q]of[['campagna',.22],['campagna',.62],['bosco',.56],['citta',.56],['mare',.56]]){const[a,b]=z[k];rampa(a+(b-a)*q|0,[-.4,0,.4][rnd()*3|0])}
   // l'arrivo: tifosi e bandiere a scacchi, come nel disegno
   for(let n=FINISH-44;n<FINISH+50;n+=4)for(const l of[-1,1])if(Math.abs(n-FINISH)>1)segs[n].sprites.push({t:'tifosi'+((n>>2)%2),off:l*1.55});
   for(const l of[-1,1])segs[FINISH].sprites.push({t:'bandiera',off:l*1.3});
@@ -352,8 +396,8 @@ G.onEnd=ventoStop;
 const campanello=()=>{Audio.tone(1760,.25,{type:'sine',vol:.14});Audio.tone(1760,.35,{type:'sine',vol:.14,delay:.14})};
 
 function newGame(){buildTrack();tweens.length=0;cdepth=CDEPTH0;playerZ=CAMH*cdepth;
-  P={d:0,x:0,speed:0,turbo:1,turboT:0,tilt:0,ped:0,safe:0,arr:0,z:'',tun:false};raceT=0;countdown=3;cdShown=99;place=4;urti=0;avvisi=0;
-  rivals=ALTRI.map((c,i)=>({d:playerZ+SEG*(6+i*4),x:[-.55,.5,0][i],casa:[-.55,.5,0][i],speed:0,base:[.84,.88,.92][i],c,ped:i}));
+  P={c:TU,h:0,vh:0,sch:0,d:0,x:0,speed:0,turbo:1,turboT:0,tilt:0,ped:0,safe:0,arr:0,z:'',tun:false};raceT=0;countdown=3;cdShown=99;place=4;urti=0;avvisi=0;salti=0;
+  rivals=CICLISTI.filter(c=>c!==TU).map((c,i)=>({h:0,vh:0,d:playerZ+SEG*(6+i*4),x:[-.55,.5,0][i],casa:[-.55,.5,0][i],speed:0,base:[.84,.88,.92][i],c,ped:i}));
   ventoStart();updHud()}
 
 function updHud(){$('pos').textContent=place+'° su 4';$('turbo').textContent='⚡'.repeat(P.turbo)||'—';
@@ -365,22 +409,26 @@ function update(dt){
     if(countdown>0)return}
   if(P.arr>0)return arrivo(dt);
   raceT+=dt;const seg=findSeg(P.d+playerZ),pct=P.speed/MAX;
-  let sx=input.x;if(steerBtn)sx=steerBtn;if(input.pointer)sx=clamp((input.pointer.x-W/2)/(W*.22),-1,1);
+  let sx=input.x;if(!sx&&piegaOn&&!G.auto)sx=piega;if(steerBtn)sx=steerBtn;if(input.pointer)sx=clamp((input.pointer.x-W/2)/(W*.22),-1,1);
   const brake=input.y>.5;P.safe-=dt;
   if(input.actPressed&&P.turbo>0&&P.turboT<=0){P.turbo--;P.turboT=2.2;Audio.sfx('scatto');vibra(30);fx.flash=.3;banner('Corri corri corri! ⚡',800)}
-  const top=P.turboT>0?MAX*1.35:MAX;P.turboT-=dt;
-  if(brake)P.speed-=MAX*dt;else if(P.speed<top)P.speed=Math.min(top,P.speed+(P.turboT>0?MAX:MAX/3)*dt);
-  const fuori=Math.abs(P.x)>1;
+  const top=(P.turboT>0?MAX*1.35:MAX)*TU.vel,aria=P.h>0;P.turboT-=dt;
+  if(brake)P.speed-=MAX*dt;else if(P.speed<top)P.speed=Math.min(top,P.speed+(P.turboT>0?MAX:MAX/3)*TU.acc*dt);
+  const fuori=Math.abs(P.x)>1&&!aria;
   if(fuori&&P.speed>MAX*.55){P.speed-=MAX*.7*dt;if(raceT-lastVib>.25){vibra(15);lastVib=raceT}if(rnd()<.5)fx.burst(W/2+rr(-carW/3,carW/3),pavimento(),1,ZONE[seg.z].a[1],{speed:120,life:.4})}
   P.speed=Math.max(0,P.speed);if(P.speed>top)P.speed=lerp(P.speed,top,Math.min(1,dt*2));
-  const dx=dt*2.1*Math.min(1,pct);P.x+=dx*sx;P.x-=dx*pct*seg.curve*.18;
-  const lim=seg.tun?1.02:2.2;P.x=clamp(P.x,-lim,lim);P.tilt=lerp(P.tilt,sx*.2+seg.curve*.012*pct,1-Math.pow(.001,dt));
+  const dx=dt*2.1*Math.min(1,pct);P.x+=dx*sx*TU.curva;if(!aria)P.x-=dx*pct*seg.curve*.18;
+  const lim=seg.tun?1.02:2.2;P.x=clamp(P.x,-lim,lim);P.tilt=lerp(P.tilt,sx*(piegaOn?.34:.24)+seg.curve*.012*pct,1-Math.pow(.001,dt));
   pedala(P,dt);
   const prima=Math.floor((P.d+playerZ)/SEG);P.d+=P.speed*dt;const ora=Math.floor((P.d+playerZ)/SEG);
+  if(volo(P,prima,ora,dt)){salti++;Audio.sfx('salto');vibra(30);fx.text(W/2+carW*.95,pavimento()-carW*.9,'Hop!');fx.burst(W/2,pavimento(),12,['#ffc93c','#fff'],{speed:200})}
+  else if(aria&&!P.h){P.sch=1;P.speed=Math.min(top*1.12,P.speed+MAX*.12);Audio.sfx('scatto');vibra(25);if(!RIDOTTO)fx.shake=Math.max(fx.shake,4);fx.text(W/2,H*.5,'Che salto!','#ffc93c');
+    fx.burst(W/2,pavimento(),16,[ZONE[seg.z].road[0],'#fff'],{speed:220,life:.5})}
+  P.sch=Math.max(0,P.sch-dt*3.5);
   for(let n=prima+1;n<=ora;n++){const s=segs[n];if(!s)continue;
-    for(const it of s.items)if(!it.preso&&Math.abs(it.off-P.x)<.32){it.preso=true;P.turbo=Math.min(3,P.turbo+1);Audio.sfx('moneta');vibra(10);bump('pTurbo');
+    for(const it of s.items)if(!it.preso&&(it.alto?P.h>150:P.h<150)&&Math.abs(it.off-P.x)<(it.alto?.45:.32)){it.preso=true;P.turbo=Math.min(3,P.turbo+1);Audio.sfx('moneta');vibra(10);bump('pTurbo');
       fx.burst(W/2,H*.7,14,['#35b8e6','#dff6ff','#ffc93c']);fx.text(W/2,H*.6,'+⚡')}
-    const b=s.block;if(b&&P.safe<=0&&P.x*b.side>-.02&&Math.abs(P.x)<1.12){P.safe=1.6;P.speed*=.35;P.turboT=0;urti++;b.giu=.01;fx.hit(8,70);Audio.sfx('colpo');vibra(35);fx.text(W/2,H*.6,'Ops!','#ff8c42');
+    const b=s.block;if(b&&!P.h&&P.safe<=0&&P.x*b.side>-.02&&Math.abs(P.x)<1.12){P.safe=1.6;P.speed*=.35;P.turboT=0;urti++;b.giu=.01;fx.hit(8,70);Audio.sfx('colpo');vibra(35);fx.text(W/2,H*.6,'Ops!','#ff8c42');
       fx.burst(W/2,pavimento()-30,14,['#ffc93c','#e8b04a','#fff'],{speed:220});tween(P,{x:-b.side*.45},.6,ease.inOut)}
     if(s.lane&&!segs[n-1].lane&&avvisi<3){avvisi++;banner('Strada occupata! Vai sul verde',1500);Audio.tone(520,.12,{type:'triangle',vol:.2});Audio.tone(390,.18,{type:'triangle',vol:.2,delay:.14})}
     if(s.bocca){banner('Galleria!',900);campanello();Audio.tone(1760,.3,{type:'sine',vol:.05,delay:.45})}
@@ -389,25 +437,26 @@ function update(dt){
   rivals.forEach((r,i)=>{const gap=(r.d-me)/SEG,target=MAX*(r.base-aiuto)*(1-clamp(gap/500,-.1,.28));r.speed=lerp(r.speed,target,dt*.8);
     const qui=findSeg(r.d),poi=findSeg(r.d+SEG*40),l=qui.lane||poi.lane;let tx=l?-l*[.25,.5,.75][i]:r.casa;
     const ahead=r.d-me;if(!l&&ahead>0&&ahead<SEG*16&&Math.abs(P.x-r.x)<.4)tx=r.x+(r.x>P.x?.5:-.5);
-    r.x+=clamp(tx-r.x,-1,1)*dt*1.6;r.x=clamp(r.x,-.85,.85);r.d+=r.speed*dt;pedala(r,dt);
-    const dz=r.d-me;if(dz>0&&dz<SEG*.8&&P.safe<=0&&Math.abs(P.x-r.x)<largo()&&P.speed>r.speed){P.speed=r.speed*.85;P.x+=(P.x>r.x?1:-1)*.1;P.safe=.5;fx.hit(5,40);campanello();vibra(25);fx.text(W/2,H*.6,'Permesso!','#ffc93c')}});
+    r.x+=clamp(tx-r.x,-1,1)*dt*1.6;r.x=clamp(r.x,-.85,.85);const da=Math.floor(r.d/SEG);r.d+=r.speed*dt;volo(r,da,Math.floor(r.d/SEG),dt);pedala(r,dt);
+    const dz=r.d-me;if(dz>0&&dz<SEG*.8&&!P.h&&!r.h&&P.safe<=0&&Math.abs(P.x-r.x)<largo()&&P.speed>r.speed){P.speed=r.speed*.85;P.x+=(P.x>r.x?1:-1)*.1;P.safe=.5;fx.hit(5,40);campanello();vibra(25);fx.text(W/2,H*.6,'Permesso!','#ffc93c')}});
   const p=1+rivals.filter(r=>r.d>P.d+playerZ).length;if(p<place&&raceT>1.5){fx.text(W/2,H*.5,p+'°!','#7bd389');Audio.sfx('salto')}place=p;
   if(P.d+playerZ>=FINISH*SEG){P.arr=2.4;P.turboT=0;Audio.sfx('livello');vibra([30,40,30]);banner(place===1?'PRIMO! 🏁':'ARRIVO! 🏁',2000)}
   updHud()}
 // Dopo la bandiera: il tempo è fermo, il ciclista impenna e fa festa come quello viola del disegno
-function arrivo(dt){P.arr-=dt;P.speed=lerp(P.speed,MAX*.45,dt*1.5);P.x=lerp(P.x,0,dt);P.tilt=lerp(P.tilt,0,dt*4);P.d+=P.speed*dt;pedala(P,dt);
-  for(const r of rivals){r.speed=lerp(r.speed,MAX*.5,dt);r.d=Math.min(r.d+r.speed*dt,(segs.length-25)*SEG);pedala(r,dt)}
+function arrivo(dt){P.arr-=dt;volo(P,0,0,dt);P.speed=lerp(P.speed,MAX*.45,dt*1.5);P.x=lerp(P.x,0,dt);P.tilt=lerp(P.tilt,0,dt*4);P.d+=P.speed*dt;pedala(P,dt);
+  for(const r of rivals){volo(r,0,0,dt);r.speed=lerp(r.speed,MAX*.5,dt);r.d=Math.min(r.d+r.speed*dt,(segs.length-25)*SEG);pedala(r,dt)}
   if(rnd()<.35)fx.burst(rr(0,W),H*.15,3,['#ffc93c','#e63946','#3ec1d3','#7bd389'],{speed:140,life:1.3});
   if(P.arr<=0)finish()}
-function pedala(r,dt){const a=r.ped;r.ped+=r.speed/MAX*dt*9;if(r===P&&Math.floor(a/3.14)!==Math.floor(r.ped/3.14))Audio.tone(findSeg(P.d+playerZ).tun?1500:1150,.03,{type:'triangle',vol:.05})}
-const largo=()=>carW/(RW/CAMH*W)*1.5,pavimento=()=>H-(input.touch?150:36);
+function pedala(r,dt){const a=r.ped;r.ped+=r.speed/MAX*dt*9;if(r===P&&!P.h&&Math.floor(a/3.14)!==Math.floor(r.ped/3.14))Audio.tone(findSeg(P.d+playerZ).tun?1500:1150,.03,{type:'triangle',vol:.05})}
+const largo=()=>carW/(RW/CAMH*W)*1.5,pavimento=()=>H-(input.touch&&W<H*1.3?150:36);
 
 function autopilota(){const me=P.d+playerZ;let tx=-findSeg(me+SEG*8).curve*.04,l=0;
   for(const it of findSeg(me+SEG*14).items)if(!it.preso)P.mira=it.off,P.miraT=.5;if(P.miraT>0){P.miraT-=STEP;tx=P.mira}
   for(const r of rivals){const dz=r.d-me;if(dz>0&&dz<SEG*14&&Math.abs(r.x-tx)<.3)tx=r.x>0?r.x-.45:r.x+.45}
+  for(let k=0;k<34;k++){const q=findSeg(me+SEG*k).rampa;if(q)tx=q.off}
   for(let k=0;k<45;k+=3)l=l||findSeg(me+SEG*k).lane;if(l)tx=-l*clamp(Math.abs(tx),.35,.75);
   input.x=clamp((tx-P.x)*4,-1,1);input.y=0;input.actPressed=P.turbo>0&&!l&&P.turboT<=0&&rnd()<.03}
-function statoTesto(){const s=P&&findSeg(P.d+playerZ);return{stato:G.state,zona:s&&s.z,galleria:!!(s&&s.tun),occupata:s&&s.lane||0,posizione:place,velocita:P&&Math.round(P.speed/MAX*100),x:P&&+P.x.toFixed(2),scatti:P&&P.turbo,urti,tempo:+(raceT||0).toFixed(1),segmento:s&&s.i,arrivo:FINISH}}
+function statoTesto(){const s=P&&findSeg(P.d+playerZ);return{stato:G.state,zona:s&&s.z,galleria:!!(s&&s.tun),occupata:s&&s.lane||0,posizione:place,velocita:P&&Math.round(P.speed/MAX*100),x:P&&+P.x.toFixed(2),scatti:P&&P.turbo,urti,salti,altezza:P&&Math.round(P.h),piega:+piega.toFixed(2),bici:TU.nome,rampe:segs.filter(s=>s.rampa).map(s=>s.i+s.z[0]),tempo:+(raceT||0).toFixed(1),segmento:s&&s.i,arrivo:FINISH}}
 function messaggioFinale(pts,nuovo){const t=(pts/100).toFixed(1).replace('.',',');
   if(place===1)return{titolo:nuovo?'Vittoria e record! 🏆':'Hai vinto! 🏆',testo:`Primo alla bandiera in ${t} secondi. Che pedalata!`};
   return{titolo:nuovo?'Nuovo record! 🌟':`Bravo, sei ${place}°! 🏁`,testo:`Sei arrivato alla bandiera in ${t} secondi. Ancora una pedalata e li superi tutti!`}}
@@ -427,6 +476,7 @@ function drawSeg(s,fog){const a=s.p1,b=s.p2,d=s.dark,Z=ZONE[s.z];
   poly(a.sx,a.sy,a.sw,b.sx,b.sy,b.sw,s.start?(d?'#1f1d2b':'#ffffff'):s.tun?(d?'#565463':'#5c5a69'):Z.road[d]);
   if(s.start){for(let i=0;i<8;i+=2){const o=(i+(s.i%2))/4-1+.125;poly(a.sx+a.sw*o,a.sy,a.sw*.125,b.sx+b.sw*o,b.sy,b.sw*.125,d?'#ffffff':'#1f1d2b')}}
   else if(s.lane){ctx.globalAlpha=d?.75:.55;poly(a.sx+a.sw*.5*s.lane,a.sy,a.sw*.5,b.sx+b.sw*.5*s.lane,b.sy,b.sw*.5,'#e63946');poly(a.sx-a.sw*.5*s.lane,a.sy,a.sw*.5,b.sx-b.sw*.5*s.lane,b.sy,b.sw*.5,'#3fd06a');ctx.globalAlpha=1}
+  if(s.guida!==undefined&&s.i%3<2)poly(a.sx+a.sw*s.guida,a.sy,a.sw*RAMPA*.9,b.sx+b.sw*s.guida,b.sy,b.sw*RAMPA*.9,'#ffc93c');
   if(!d&&!s.start)poly(a.sx,a.sy,a.sw/40,b.sx,b.sy,b.sw/40,'#ffffff');
   if(fog>.02&&!s.tun){ctx.globalAlpha=fog;ctx.fillStyle=Z.sky2;ctx.fillRect(-20,b.sy,W+40,a.sy-b.sy+1);ctx.globalAlpha=1}}
 // L'ingresso della galleria è il ponte del disegno: muro chiaro, grande arco arancione, bordi verdi e prato sopra
@@ -470,6 +520,8 @@ const SPR={
   fieno:{w:1380,h:560,draw:(c,w,h)=>balle(c,w,h)},tronco:{w:1400,h:480,draw:(c,w,h)=>{ink(c,4);c.fillStyle='#8a5a2b';c.beginPath();c.roundRect(w*.04,h*.25,w*.92,h*.66,h*.3);c.fill();c.stroke();c.fillStyle='#e0b27a';c.beginPath();c.ellipse(w*.91,h*.58,w*.055,h*.32,0,0,6.3);c.fill();c.stroke();
     c.lineWidth=2;for(const[x,y]of[[.15,.45],[.35,.7],[.55,.42],[.7,.72]]){c.beginPath();c.moveTo(w*x,h*y);c.lineTo(w*(x+.12),h*y);c.stroke()}c.fillStyle='#4fb35e';c.beginPath();c.ellipse(w*.3,h*.24,w*.07,h*.13,-.4,0,6.3);c.fill();ink(c,3);c.stroke()}},
   transenna:{w:1400,h:700,draw:(c,w,h)=>{ink(c,4);c.fillStyle='#fff';for(const x of[.14,.8]){c.beginPath();c.rect(w*x,h*.2,w*.05,h*.78);c.fill();c.stroke()}for(const y of[.14,.48]){c.save();c.beginPath();c.roundRect(w*.03,h*y,w*.94,h*.25,8);c.fillStyle='#fff';c.fill();c.clip();c.fillStyle='#e63946';for(let i=-1;i<9;i+=2){c.beginPath();c.moveTo(w*i/8,h*(y+.25));c.lineTo(w*(i+1)/8,h*(y+.25));c.lineTo(w*(i+1.5)/8,h*y);c.lineTo(w*(i+.5)/8,h*y);c.fill()}c.restore();c.beginPath();c.roundRect(w*.03,h*y,w*.94,h*.25,8);c.stroke()}}},
+  rampa:{w:2*RAMPA*RW,h:330,draw:(c,w,h)=>{ink(c,4);c.fillStyle='#8a5a2b';c.beginPath();c.rect(w*.03,h*.72,w*.94,h*.26);c.fill();c.stroke();c.fillStyle='#ffc93c';c.beginPath();c.moveTo(w*.01,h*.97);c.lineTo(w*.12,h*.06);c.lineTo(w*.88,h*.06);c.lineTo(w*.99,h*.97);c.closePath();c.fill();c.stroke();
+    c.strokeStyle='#e63946';c.lineWidth=8;for(const x of[.3,.5,.7]){c.beginPath();c.moveTo(w*(x-.06),h*.7);c.lineTo(w*x,h*.3);c.lineTo(w*(x+.06),h*.7);c.stroke()}}},
   'cartello-d':{w:520,h:760,draw:(c,w,h)=>cartello(c,w,h,1)},'cartello-s':{w:520,h:760,draw:(c,w,h)=>cartello(c,w,h,-1)}};
 ['#f29b6b','#ffd66b','#8fc7e8','#e58aa5'].forEach((col,i)=>SPR['palazzo'+i]={w:1500,h:[2500,3100,2100,2800][i],draw:(c,w,h)=>{ink(c,4);c.fillStyle=col;c.beginPath();c.rect(w*.06,h*.05,w*.88,h*.94);c.fill();c.stroke();c.fillStyle='#1f1d2b';c.fillRect(w*.02,h*.03,w*.96,h*.03);
   const n=[5,6,4,6][i];for(let y=0;y<n;y++)for(let x=0;x<3;x++){if(y===n-1&&x===1)continue;c.fillStyle=(x*3+y*5+i)%4?'#dff1ff':'#fff3b0';c.beginPath();c.rect(w*(.16+.26*x),h*(.11+.84/n*y),w*.16,h*.5/n);c.fill();c.lineWidth=3;c.stroke()}c.fillStyle='#7a4a22';c.beginPath();c.rect(w*.4,h*.86,w*.2,h*.13);c.fill();c.stroke()}});
@@ -488,6 +540,10 @@ function bici(C,ped){const f=Math.floor(((ped/6.283)%1+1)%1*8),s=Math.sin(f*Math
     linea([[.5,.62],[.41,.74],[.41,.85]],C.bici,5);linea([[.5,.62],[.59,.74],[.59,.85]],C.bici,5);linea([[.3,.84+s*.045],[.7,.84-s*.045]],'#77758a',3);
     for(const k of[-1,1]){const y=.845-k*s*.055;linea([[.5+k*.08,.6],[.5+k*.2,.7-k*s*.035],[.5+k*.17,y-.03]],C.gambe,15);linea([[.5+k*.14,y],[.5+k*.22,y]],'#3a3848',9)} // gambe che pedalano
     for(const k of[-1,1]){linea([[.5+k*.2,.36],[.5+k*.34,.44]],C.maglia,15);linea([[.5+k*.35,.445],[.5+k*.34,.495]],pelle,11)}
+    if(C.id==='viola')for(const k of[-1,1])for(const j of[0,1]){c.strokeStyle=j?'#ff5fa2':'#ffc93c';c.lineWidth=5;c.beginPath();c.moveTo(w*(.5+k*.4),h*.51);c.quadraticCurveTo(w*(.5+k*(.46-j*.1)),h*.56,w*(.5+k*(.38+j*.07)),h*(.62+s*.01));c.stroke()}
+    if(C.id==='gialla')for(const k of[-1,1])linea([0,1,2,3,4,5].map(i=>[.5+k*(.085+(i%2)*.06),.72+i*.035]),'#e63946',4);
+    if(C.id==='verde'){ink(c,3);c.fillStyle='#c98a4b';c.beginPath();c.roundRect(w*.36,h*.645,w*.28,h*.075,5);c.fill();c.stroke()}
+    if(C.id==='azzurra'){ink(c,3);c.fillStyle='#ffc93c';for(const k of[-1,1]){c.beginPath();for(const[x,q]of[[.07,.66],[.3,.63],[.22,.675],[.34,.675],[.1,.74],[.17,.695]])c.lineTo(w*(.5+k*x),h*q);c.closePath();c.fill();c.stroke()}}
     ink(c,4);c.fillStyle='#1f1d2b';c.beginPath();c.ellipse(w*.5,h*.615,w*.13,h*.03,0,0,6.3);c.fill();
     c.fillStyle=pelle;c.beginPath();c.rect(w*.44,h*.2,w*.12,h*.12);c.fill();c.stroke();
     c.fillStyle=C.maglia;c.beginPath();c.moveTo(w*.28,h*.58);c.quadraticCurveTo(w*.2,h*.3,w*.42,h*.285);c.lineTo(w*.58,h*.285);c.quadraticCurveTo(w*.8,h*.3,w*.72,h*.58);c.quadraticCurveTo(w*.5,h*.63,w*.28,h*.58);c.fill();c.stroke();
@@ -517,9 +573,9 @@ function sfondo(k){const Z=ZONE[k],g=ctx.createLinearGradient(0,0,0,HZ);g.addCol
   else{ctx.fillStyle='#2f9fd8';ctx.fillRect(-20,HZ*.84,W+40,HZ*.16+4);ctx.fillStyle='#8fd6f2';fila(90,.5,(x,r)=>ctx.fillRect(x,HZ*(.87+.1*r),40,2.5));
     fila(330,.5,(x,r)=>{const y=HZ*.9,u=HZ*.05;ctx.fillStyle=r<.5?'#e63946':'#f47b20';ctx.beginPath();ctx.moveTo(x,y-u*3);ctx.lineTo(x+u*1.6,y-u*.3);ctx.lineTo(x,y-u*.3);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(x-u*1.4,y);ctx.lineTo(x+u*1.8,y);ctx.lineTo(x+u*1.1,y+u*.6);ctx.lineTo(x-u*.8,y+u*.6);ctx.fill()})}}
 
-function render(){HZ=H*.46;carW=clamp(W*.27,104,170);if(!P)return;
+function render(){HZ=H*.46;carW=Math.min(clamp(W*.27,104,170),H*.3);if(!P)return;
   const pos=P.d,base=findSeg(pos),basePct=(pos%SEG)/SEG,pSeg=findSeg(pos+playerZ),pPct=((pos+playerZ)%SEG)/SEG;
-  const pY=lerp(pSeg.p1.y,pSeg.p2.y,pPct),pct=P.speed/MAX;
+  const pY=lerp(pSeg.p1.y,pSeg.p2.y,pPct),pct=P.speed/MAX,cam=pY+CAMH+P.h*.3;
   if(G.state==='play'&&!G.paused)bgOff+=pSeg.curve*pct*4;
   cdepth=lerp(cdepth,P.turboT>0?CDEPTH0*.85:CDEPTH0,.08);ventoSet(clamp(pct,0,1.35));
   // dentro la galleria si vede già lo sfondo dell'ambiente che viene dopo
@@ -527,7 +583,7 @@ function render(){HZ=H*.46;carW=clamp(W*.27,104,170);if(!P)return;
   sfondo(bk);ctx.fillStyle=ZONE[bk].a[0];ctx.fillRect(-20,HZ,W+40,H-HZ+20);
   let maxy=H+20,x=0,dx=-(base.curve*basePct);const vis=[];
   for(let n=0;n<DRAW;n++){const s=segs[base.i+n];if(!s)break;
-    project(s.p1,P.x*RW-x,pY+CAMH,pos);project(s.p2,P.x*RW-x-dx,pY+CAMH,pos);x+=dx;dx+=s.curve;s.clip=maxy;
+    project(s.p1,P.x*RW-x,cam,pos);project(s.p2,P.x*RW-x-dx,cam,pos);x+=dx;dx+=s.curve;s.clip=maxy;
     if(s.p1.cz<=cdepth)continue;s.fog=(n/DRAW)**2*.9;s.alfa=Math.min(1,(DRAW-n)/25);
     s.giu=s.p2.sy>=s.p1.sy||s.p2.sy>=maxy;if(!s.giu)maxy=s.p2.sy;vis.push(s)}
   const bySeg=new Map();for(const r of rivals){const s=findSeg(r.d);(bySeg.get(s.i)||bySeg.set(s.i,[]).get(s.i)).push(r)}
@@ -538,22 +594,24 @@ function render(){HZ=H*.46;carW=clamp(W*.27,104,170);if(!P)return;
     for(const sp of s.sprites){const d=SPR[sp.t],salta=sp.t.startsWith('tifosi')&&G.state==='play'?Math.abs(Math.sin(t/160+s.i))*90*sc:0;
       spriteAt(disegnato(sp.t),a.sx+a.sw*sp.off,a.sy-salta,d.w*sc,d.h*sc,s.clip)}
     if(s.porta)porta(s);
+    if(s.rampa){const d=SPR.rampa;spriteAt(disegnato('rampa'),a.sx+a.sw*s.rampa.off,a.sy,d.w*sc,d.h*sc,s.clip)}
     if(s.block){const d=SPR[s.block.t];spriteAt(disegnato(s.block.t),a.sx+a.sw*.52*s.block.side,a.sy,d.w*sc,d.h*sc,s.clip)}
-    for(const it of s.items)if(!it.preso){const w=230*sc;spriteAt(borraccia(),a.sx+a.sw*it.off,a.sy-w*.35+(RIDOTTO?0:Math.sin(t/200)*w*.1),w,w*1.33,s.clip)}
+    for(const it of s.items)if(!it.preso){const w=(it.alto?300:230)*sc;spriteAt(borraccia(),a.sx+a.sw*it.off,a.sy-(it.alto?850*a.sc*H/2:w*.35)+(RIDOTTO?0:Math.sin(t/200)*w*.1),w,w*1.33,s.clip)}
     for(const r of bySeg.get(s.i)||[]){const q=(r.d%SEG)/SEG,b=s.p2,scr=lerp(a.sc,b.sc,q)*W/2,cx=lerp(a.sx,b.sx,q)+lerp(a.sw,b.sw,q)*r.x,cy=lerp(a.sy,b.sy,q),w=carW*2*CAMH/W*scr;
-      ombra(cx,cy,w,s.clip);spriteAt(bici(r.c,r.ped),cx,cy,w,w*AR,s.clip)}
+      ombra(cx,cy,w,s.clip);spriteAt(bici(r.c,r.ped),cx,cy-r.h*scr*H/W,w,w*AR,s.clip)}
     ctx.globalAlpha=1}
   if(P.turboT>0&&!RIDOTTO){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;for(let i=0;i<14;i++){const a=Math.random()*6.283,r1=Math.min(W,H)*(.35+Math.random()*.15),r2=r1+40+Math.random()*80;
     ctx.beginPath();ctx.moveTo(W/2+Math.cos(a)*r1,HZ+Math.sin(a)*r1*.7);ctx.lineTo(W/2+Math.cos(a)*r2,HZ+Math.sin(a)*r2*.7);ctx.stroke()}}
   // il ciclista del bambino: dondola pedalando, si piega in curva, impenna all'arrivo
   const y=pavimento(),su=P.arr>0?Math.sin(clamp((2.4-P.arr)/2.4,0,1)*Math.PI):0,dond=Math.sin(P.ped)*.035*Math.min(1,pct);
   if(P.safe>0&&P.safe<1.5&&Math.floor(t/90)%2&&P.arr<=0&&!RIDOTTO)ctx.globalAlpha=.6;
-  ombra(W/2,y,carW,H+20);ctx.save();ctx.translate(W/2,y-su*26);ctx.rotate(P.tilt+dond);const sy=1+su*.1;ctx.drawImage(bici(TU,P.ped),-carW/2,-carW*AR*sy,carW,carW*AR*sy);ctx.restore();ctx.globalAlpha=1}
+  const alto=P.h*H/2/CAMH,sy=1+su*.1+(P.h?clamp(P.vh/VOLO,-.5,1)*.1:0)-Math.sin(P.sch*Math.PI)*.14,lx=carW*(2-sy);
+  ombra(W/2,y,carW*(1-Math.min(.5,P.h/1200)),H+20);ctx.save();ctx.translate(W/2,y-su*26-alto);ctx.rotate(P.tilt+(P.h?0:dond));ctx.drawImage(bici(TU,P.ped),-lx/2,-carW*AR*sy,lx,carW*AR*sy);ctx.restore();ctx.globalAlpha=1}
 function ombra(x,y,w,clip){if(y>clip)return;ctx.fillStyle='rgba(31,29,43,.25)';ctx.beginPath();ctx.ellipse(x,y,w*.3,w*.06,0,0,6.3);ctx.fill()}
 const disegnato=t=>{const d=SPR[t];return sprite(t,d.w/5,d.h/5,(c,w,h)=>d.draw(c,w,h))};
 
 /* ===================== avvio ===================== */
-addEventListener('resize',resize);resize();newGame();show('menu');requestAnimationFrame(frame);
+addEventListener('resize',resize);resize();scegli(scelta);show('menu');requestAnimationFrame(frame);
 if(Q.has('autostart'))start();
 })();
 </script>
