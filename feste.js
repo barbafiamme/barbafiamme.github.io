@@ -1,6 +1,6 @@
 /* Le feste di Barbafiamme 🧹🎭🐣☀️🎃
    Uno sfondo diverso per ogni periodo dell'anno, che cambia da solo in base alla data:
-     Befana     2 - 7 gennaio          calze appese, caramelle che cadono, la Befana che passa sulla scopa
+     Befana     1 - 7 gennaio          calze appese, caramelle che cadono, la Befana che passa sulla scopa
      Carnevale  2 settimane prima del martedì grasso (cambia ogni anno, come la Pasqua)
                                        stelle filanti, coriandoli, un pagliaccio e i palloncini
      Pasqua     10 giorni prima di Pasqua fino a Pasquetta
@@ -9,7 +9,7 @@
                                        il grande sole, bandierine, bolle di sapone, gabbiano, pallone e granchio
      Halloween  20 ottobre - 2 novembre
                                        zucche sorridenti, foglie, la luna, un fantasmino simpatico, pipistrelli e il gatto
-   Natale (1 dicembre - 1 gennaio) resta in natale.js.
+   Natale (1 - 31 dicembre) resta in natale.js.
    Per provarne uno fuori stagione: pagina.html?festa=befana  (oppure carnevale, pasqua, estate, halloween)
    Per spegnerli tutti: in impostazioni.json metti  "feste": false
    Si mette in ogni pagina con <script src="feste.js?v=1"></script> (dopo menu.js). Non tocca i giochi. */
@@ -26,7 +26,7 @@
   function giorni(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
   function quale(){
     const y=oggi.getFullYear(),P=pasqua(y),D=(m,g)=>new Date(y,m,g,12);
-    if(tra(D(0,2),D(0,7)))return 'befana';
+    if(tra(D(0,1),D(0,7)))return 'befana';
     if(tra(giorni(P,-61),giorni(P,-47)))return 'carnevale'; // fino al martedì grasso
     if(tra(giorni(P,-10),giorni(P,1)))return 'pasqua';      // fino a Pasquetta
     if(tra(D(5,10),D(8,10)))return 'estate';
