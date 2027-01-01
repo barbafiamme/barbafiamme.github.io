@@ -116,20 +116,21 @@ addEventListener('resize',()=>{resize();draw()});resize();
 
 const SEG=200,ROADW=1000,CAMH=900,DEPTH=0.84,DRAW=120,VMAX=6000,PZ=CAMH*DEPTH;
 const RF=[.77,.81,.84,.86,.88],GAP=[2500,5500,8500,12000,15000],LANE=[-.45,.4,-.1,.5,-.4];
-const RCOL=[['#f59a1b','#1f9d4a'],['#8fd14f','#2b2b33'],['#ff6b5f','#2a4fd0'],['#2a4fd0','#ff8a8a'],['#ffd23a','#e3342f']],RNUM=[7,12,21,33,55];
+// moto avversarie: carena, tuta e i due colori della sfumatura
+const RCOL=[['#f59a1b','#1f9d4a','#ffd23a','#1f9d4a'],['#8fd14f','#2b2b33','#d8f06a','#1f7a3a'],['#ff6b5f','#2a4fd0','#ffa3c0','#2a4fd0'],['#2a4fd0','#ff8a8a','#8a6cf0','#ff6b8a'],['#ffd23a','#e3342f','#ff8a1f','#e3342f']],RNUM=[7,12,21,33,55];
 const CANP=[.16,.32,.48,.64,.80],CANL=[-.4,.35,-.2,.45,-.35];
 // circuito chiuso: il rettilineo dei box e del traguardo, poi le curve, poi di nuovo il rettilineo (2 giri)
 const LAPS=2,STR=140,FL=12,PS=66,BOXL=6,PITIN=36,PITOUT=15,SCALE=.6;
 // moto da scegliere: spd velocità, acc_ ripresa, hp resistenza (cuori), tk consumi (serbatoio: più alto = consuma meno)
-// mid e sh (facoltativi): secondo colore e colore delle sfumature, per le moto sfumate
+// mid e sh: secondo colore e colore in fondo della sfumatura (tutte le moto sono sfumate)
 const BIKES=[
- {n:'Diavolo Rosso',e:'😈',body:'#e3342f',suit:'#2b2b33',acc:'#ffd23a',spd:1.08,acc_:.8,hp:2,tk:.85,st:[4,2,2,2]},
- {n:'Artiglio',e:'🦅',body:'#ffd23a',suit:'#e3342f',acc:'#ffffff',spd:1.0,acc_:1.8,hp:3,tk:.95,st:[3,4,3,2]},
- {n:'Mostro Verde',e:'👹',body:'#2f9a45',suit:'#1f1d2b',acc:'#ffd23a',spd:.97,acc_:1.0,hp:4,tk:1.0,st:[2,2,4,3]},
- {n:'Squalo Blu',e:'🦈',body:'#2a4fd0',suit:'#e3342f',acc:'#ffd23a',spd:1.0,acc_:1.0,hp:3,tk:1.4,st:[3,2,3,4]},
- {n:'Vipera Nera',e:'🐍',body:'#1f2a24',suit:'#2f9a45',acc:'#7dff5a',spd:1.04,acc_:1.3,hp:3,tk:.9,st:[3,3,3,2]},
- {n:'Drago Smeraldo',e:'🐲',body:'#14a05a',suit:'#ffd23a',acc:'#ffffff',spd:1.0,acc_:1.2,hp:3,tk:1.1,st:[3,3,3,3]},
- {n:'Fenice del Tramonto',e:'🌅',body:'#f0502a',suit:'#6b3f22',acc:'#ffb347',spd:1.02,acc_:1.3,hp:3,tk:1.05,st:[3,3,3,3]},
+ {n:'Diavolo Rosso',e:'😈',body:'#e3342f',suit:'#2b2b33',acc:'#ffd23a',mid:'#e3342f',sh:'#ff9a1f',spd:1.08,acc_:.8,hp:2,tk:.85,st:[4,2,2,2]},
+ {n:'Artiglio',e:'🦅',body:'#ffd23a',suit:'#e3342f',acc:'#ffffff',mid:'#ffd23a',sh:'#ff7a1f',spd:1.0,acc_:1.8,hp:3,tk:.95,st:[3,4,3,2]},
+ {n:'Mostro Verde',e:'👹',body:'#2f9a45',suit:'#1f1d2b',acc:'#ffd23a',mid:'#9bd63a',sh:'#14532d',spd:.97,acc_:1.0,hp:4,tk:1.0,st:[2,2,4,3]},
+ {n:'Squalo Blu',e:'🦈',body:'#2a4fd0',suit:'#e3342f',acc:'#ffd23a',mid:'#38b6f4',sh:'#14206b',spd:1.0,acc_:1.0,hp:3,tk:1.4,st:[3,2,3,4]},
+ {n:'Vipera Nera',e:'🐍',body:'#1f2a24',suit:'#2f9a45',acc:'#7dff5a',mid:'#1f2a24',sh:'#5fd84a',spd:1.04,acc_:1.3,hp:3,tk:.9,st:[3,3,3,2]},
+ {n:'Drago Smeraldo',e:'🐲',body:'#14a05a',suit:'#ffd23a',acc:'#ffffff',mid:'#3fe0b0',sh:'#0b5a6b',spd:1.0,acc_:1.2,hp:3,tk:1.1,st:[3,3,3,3]},
+ {n:'Fenice del Tramonto',e:'🌅',body:'#f0502a',suit:'#6b3f22',acc:'#ffb347',mid:'#ffb347',sh:'#8a3fd0',spd:1.02,acc_:1.3,hp:3,tk:1.05,st:[3,3,3,3]},
  {n:'Camaleonte Turbo',e:'🦎',body:'#22b455',suit:'#22b455',acc:'#38c6f4',mid:'#38c6f4',sh:'#7a4522',spd:1.01,acc_:1.5,hp:3,tk:.98,st:[3,4,3,2]}
 ];
 let selB=0,B=BIKES[0];
@@ -612,7 +613,7 @@ function render(){
       const xx=a.x+(b.x-a.x)*d.pct,yy=a.y+(b.y-a.y)*d.pct,ww=a.w+(b.w-a.w)*d.pct;
       if(d.t==='p'){FG=0;sPit(xx+ww*d.o,yy,ww/ROADW,d.p,d.j)}
       else if(d.t==='f')sCan(xx+ww*d.o,yy,ww/ROADW,tm+d.o*9);
-      else bike(xx+ww*d.o,yy,380*ww/ROADW,d.r.col[0],d.r.col[1],clamp(sg.curve*.14+Math.cos(tm*.8+d.r.ph)*.05,-.45,.45),'#ffffff',d.r.num);
+      else bike(xx+ww*d.o,yy,380*ww/ROADW,d.r.col[0],d.r.col[1],clamp(sg.curve*.14+Math.cos(tm*.8+d.r.ph)*.05,-.45,.45),'#ffffff',d.r.num,0,d.r.col[2],d.r.col[3]);
     });
     ctx.globalAlpha=1;
   }
