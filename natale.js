@@ -1,11 +1,11 @@
 /* Natale a Barbafiamme 🎄
    Neve, lucine, colori natalizi e, ogni tanto, Babbo Natale in slitta, un elfo o una renna che attraversano lo schermo.
-   Si accende da solo dal 1° dicembre al 6 gennaio. Per spegnerlo prima: in impostazioni.json metti  "natale": false
+   Si accende da solo dal 1° dicembre al 1° gennaio (dal 2 gennaio arriva la Befana, in feste.js). Per spegnerlo prima: in impostazioni.json metti  "natale": false
    Si mette in ogni pagina con <script src="natale.js?v=1"></script> (dopo menu.js). Non tocca i giochi. */
 (function(){
   const d=new Date(),m=d.getMonth(),g=d.getDate();
-  const periodo=(m===11)||(m===0&&g<=6);
-  const forza=/[?&]natale=1\b/.test(location.search);   // per provarlo fuori stagione: pagina.html?natale=1
+  const periodo=((m===11)||(m===0&&g<=1))&&!/[?&]festa=/.test(location.search);
+  const forza=/[?&](natale=1|festa=natale)\b/.test(location.search);   // per provarlo fuori stagione: pagina.html?natale=1
   if(!periodo&&!forza)return;
   const calmo=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const INK='#1f1d2b';
