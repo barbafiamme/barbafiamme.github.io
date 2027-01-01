@@ -48,6 +48,12 @@ h2{font-size:clamp(26px,6vw,36px)}
   font-family:var(--display);font-size:18px;box-shadow:3px 3px 0 var(--ink);touch-action:none;padding:0}
 .ctl.steer{width:88px;height:88px;background:rgba(255,253,246,.9);color:var(--ink);font-size:30px}
 .ctl.on{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);filter:brightness(.9)}
+.ctl.freno{width:88px;height:88px;background:rgba(47,111,228,.95);font-size:14px;line-height:1.3}.ctl.acro{width:96px;height:96px;background:rgba(123,80,208,.95);font:800 13px/1.25 var(--body)}
+.ctl big{display:block;font-size:30px;line-height:1}
+.gruppo{display:flex;flex-direction:column;gap:12px;align-items:flex-start}.gruppo.dx{align-items:flex-end}.frecce{display:flex;gap:12px}
+/* schermo sdraiato: i pulsanti stanno in fila, così non coprono i numeri in alto */
+@media (min-aspect-ratio:13/10){.gruppo{flex-direction:row-reverse;align-items:flex-end}.gruppo.dx{flex-direction:row}}
+@media (max-width:350px){.ctl,.ctl.steer,.ctl.freno,.ctl.acro{width:84px;height:84px}.ctl{font-size:14px}.ctl.acro{font-size:12px}}
 #hint{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);font-weight:800;font-size:16px;color:var(--ink);
   background:rgba(255,253,246,.85);border:2px dashed var(--ink);border-radius:14px;padding:6px 12px;pointer-events:none;z-index:2}
 #banner{position:fixed;left:0;right:0;top:38%;text-align:center;font-family:var(--display);font-size:clamp(24px,7vw,46px);color:var(--sun);
@@ -78,10 +84,12 @@ h2{font-size:clamp(26px,6vw,36px)}
   </div>
 </div>
 <div id="banner" hidden></div>
-<div id="hint" hidden style="left:50%;transform:translateX(-50%);bottom:auto;top:24%;white-space:nowrap">📱 piega per sterzare, o usa ◀ ▶</div>
+<div id="hint" hidden style="left:50%;transform:translateX(-50%);bottom:auto;top:24%;white-space:nowrap"></div>
 <div id="controls" hidden style="justify-content:space-between">
-  <div class="row" style="pointer-events:auto;gap:12px"><button class="ctl steer" data-steer="-1" type="button" aria-label="Sterza a sinistra">◀</button><button class="ctl steer" data-steer="1" type="button" aria-label="Sterza a destra">▶</button></div>
-  <button class="ctl" id="actBtn" type="button" aria-label="Scatto: corri!">CORRI! ⚡</button>
+  <div class="gruppo"><button class="ctl freno" id="frenoBtn" type="button" aria-label="Freno"><big>✋</big>FRENO</button>
+  <div class="frecce"><button class="ctl steer" data-steer="-1" type="button" aria-label="Sterza a sinistra">◀</button><button class="ctl steer" data-steer="1" type="button" aria-label="Sterza a destra">▶</button></div></div>
+  <div class="gruppo dx"><button class="ctl acro" id="acroBtn" type="button" aria-label="Fai un'acrobazia"><big>🤸</big>ACROBAZIA</button>
+  <button class="ctl" id="actBtn" type="button" aria-label="Scatto: corri!">CORRI! ⚡</button></div>
 </div>
 
 <!-- GIOCO: titolo, storia in 1-2 frasi, istruzioni con icone (leggibili anche da chi non sa leggere bene) -->
@@ -91,9 +99,9 @@ h2{font-size:clamp(26px,6vw,36px)}
     <p><b>Scegli la tua bicicletta!</b></p>
     <div id="bici" role="group" aria-label="Scegli la bicicletta"></div>
     <ul>
-      <li><b class="ico">📱</b> Piega il telefono o il tablet: si piega anche la bici!</li>
-      <li><b class="ico">◀▶</b> Oppure sterza con le frecce.</li>
-      <li><b class="ico">🤸</b> Passa sulla rampa gialla e salta!</li>
+      <li><b class="ico">📱</b> Gira il telefono o il tablet: la bici curva! Oppure usa ◀ ▶.</li>
+      <li><b class="ico">🤸</b> Premi <b>ACROBAZIA</b>: sulla rampa gialla vale uno scatto!</li>
+      <li><b class="ico">✋</b> Premi <b>FRENO</b> per andare piano.</li>
       <li><b class="ico">🚧</b> Strada occupata? Passa dalla parte <b style="color:#14804a">verde</b>.</li>
       <li><b class="ico">⚡</b> Prendi le borracce e premi <b>CORRI!</b></li>
     </ul>
@@ -101,7 +109,7 @@ h2{font-size:clamp(26px,6vw,36px)}
       <button class="btn" id="go" type="button">Si parte! 🏁</button>
       <button class="btn ghost" id="readBtn" type="button" hidden>🗣 Ascolta</button>
     </div>
-    <p class="small">Sul computer: frecce ← → per sterzare, ↓ per frenare, spazio per lo scatto, P per la pausa. Funziona anche con il controller.</p>
+    <p class="small">Sul computer: frecce ← → per sterzare, ↓ per frenare, ↑ per le acrobazie, spazio per lo scatto, P per la pausa. Funziona anche con il controller.</p>
   </div>
 </section>
 
@@ -129,7 +137,7 @@ h2{font-size:clamp(26px,6vw,36px)}
 'use strict';
 /* ===================== GIOCO: impostazioni ===================== */
 const SLUG='biciclette-corri', TITOLO='Biciclette corri corri corri!', UNITA='tempo', ASC=true; // ASC:true solo se vince il tempo più basso
-const LEGGI='Scegli la tua bicicletta. La bici va da sola: piega il telefono o il tablet per sterzare, oppure usa le frecce. Passa sulla rampa gialla e salta! Se la strada è occupata, passa dalla parte verde. Prendi le borracce e premi corri. Arriva primo alla bandiera!';
+const LEGGI='Scegli la tua bicicletta. La bici va da sola: gira il telefono o il tablet per curvare, oppure usa le frecce. Salta sulla rampa gialla e premi acrobazia! Con il freno vai piano. Se la strada è occupata, passa dalla parte verde. Prendi le borracce e premi corri. Arriva primo alla bandiera!';
 
 /* ===================== MOTORE: utilità ===================== */
 const $=id=>document.getElementById(id);
@@ -203,6 +211,8 @@ const input={x:0,y:0,act:false,actPressed:false,pointer:null,keys:new Set(),touc
     if(gp){const ax=gp.axes[0]||0,ay=gp.axes[1]||0;if(Math.abs(ax)>.2)x=ax;if(Math.abs(ay)>.2)y=ay;
       const b=i=>gp.buttons[i]&&gp.buttons[i].pressed;if(b(14))x=-1;if(b(15))x=1;if(b(12))y=-1;if(b(13))y=1;if(b(0)||b(1))act=true}
     const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
+    if(this.freno)y=1;const tr=k.has('ArrowUp')||k.has('KeyW')||k.has('KeyX')||!!this.acro||!!(gp&&[2,3].some(i=>gp.buttons[i]&&gp.buttons[i].pressed));
+    this.trickPressed=tr&&!this.trick;this.trick=tr;
     this.x=x;this.y=y;this.actPressed=act&&!this.act;this.act=act}};
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyP'||e.code==='Escape'){if(G.state==='play')pausa(true);else if(G.paused)pausa(false);return}
@@ -220,6 +230,10 @@ cv.addEventListener('pointerup',lift);cv.addEventListener('pointercancel',lift);
 const actBtn=$('actBtn');
 actBtn.addEventListener('pointerdown',e=>{e.preventDefault();Audio.unlock();input.btn=true;actBtn.classList.add('on')});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>actBtn.addEventListener(t,()=>{input.btn=false;actBtn.classList.remove('on')}));
+// freno (si tiene premuto) e acrobazia
+for(const[id,k]of[['frenoBtn','freno'],['acroBtn','acro']]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();Audio.unlock();input[k]=true;b.classList.add('on')});
+  ['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,()=>{input[k]=false;b.classList.remove('on')}))}
+function lasciaTutto(){input.btn=input.freno=input.acro=false;input.pointer=null;steerBtn=0;document.querySelectorAll('.ctl.on').forEach(b=>b.classList.remove('on'))}
 addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ===================== MOTORE: "succo" (effetti che rendono il gioco vivo) ===================== */
@@ -250,7 +264,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)
     let n=0;while(acc>=STEP&&n<5){input.frame();if(G.auto)autopilota();update(STEP);fx.update(STEP);updTweens(STEP);acc-=STEP;n++}if(n===5)acc=0}
   else if(G.state!=='play'){fx.update(dt);updTweens(dt)}
   ctx.save();if(fx.shake){ctx.translate(rr(-1,1)*fx.shake,rr(-1,1)*fx.shake)}render();fx.draw();ctx.restore()}
-function pausa(on){if(G.state!=='play')return;G.paused=on;$('pausa').hidden=!on;if(on){input.keys.clear();voce.zitto()}else{acc=0;Audio.unlock()}}
+function pausa(on){if(G.state!=='play')return;G.paused=on;$('pausa').hidden=!on;if(on){input.keys.clear();lasciaTutto();voce.zitto()}else{acc=0;Audio.unlock()}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pausa(true);Audio.ctx&&Audio.ctx.suspend()}else Audio.ctx&&Audio.ctx.resume()});
 $('pauseBtn').onclick=()=>{Audio.sfx('click');pausa(true)};$('resume').onclick=()=>{Audio.sfx('click');pausa(false)};
 $('muteBtn').onclick=()=>{Audio.unlock();Audio.setMuted(!Audio.muted);Audio.sfx('click')};
@@ -258,13 +272,16 @@ if(voce.ok){$('readBtn').hidden=false;$('readBtn').onclick=()=>{Audio.unlock();v
 function show(id){['menu','pausa','end'].forEach(s=>$(s).hidden=s!==id);$('hud').hidden=id!==null;$('controls').hidden=id!==null||!input.touch}
 
 function start(){Audio.unlock();piegaStart();voce.zitto();Audio.sfx('click');show(null);G.state='play';G.paused=false;G.t=0;G.score=0;acc=0;newGame();Audio.startMusic();
-  $('hint').hidden=!input.touch;setTimeout(()=>$('hint').hidden=true,3500);}
-function finish(){if(G.state!=='play')return;G.state='end';input.pointer=null;input.btn=false;Audio.stopMusic();Audio.sfx('fine');vibra([30,40,30]);
+  // se i sensori non rispondono (per esempio nell'anteprima) il suggerimento passa alle frecce
+  const h=$('hint');h.hidden=!input.touch;h.textContent='📱 gira per curvare, o usa ◀ ▶';hintT.forEach(clearTimeout);
+  hintT=[setTimeout(()=>{if(!piegaOn)h.textContent='usa ◀ ▶ per curvare'},1800),setTimeout(()=>h.hidden=true,4500)]}
+let hintT=[];
+function finish(){if(G.state!=='play')return;G.state='end';lasciaTutto();Audio.stopMusic();Audio.sfx('fine');vibra([30,40,30]);
   if(G.onEnd)G.onEnd();
   const pts=Math.max(1,Math.round(G.score)); // il punteggio salvato è SEMPRE > 0 (per il tempo: centesimi di secondo)
   const old=store.get('record',0),nuovo=!old||(ASC?pts<old:pts>old),best=nuovo?pts:old;store.set('record',best);
   const m=messaggioFinale(pts,nuovo&&!!old);$('endTitle').textContent=m.titolo;$('endText').textContent=m.testo;
-  $('endStats').innerHTML=`<span>⭐ ${fmt(pts)}</span><span>🏆 record: ${fmt(best)}</span><span>🤸 salti: ${salti}</span>`;show('end');voce.parla(m.titolo+'. '+m.testo);
+  $('endStats').innerHTML=`<span>⭐ ${fmt(pts)}</span><span>🏆 record: ${fmt(best)}</span><span>🛞 salti: ${salti}</span><span>🤸 acrobazie: ${acrobazie}</span>`;show('end');voce.parla(m.titolo+'. '+m.testo);
   fx.burst(W/2,H/3,60,['#ffc93c','#e63946','#3ec1d3','#7bd389'],{speed:320,life:1.4});
   // Classifica a OGNI fine partita, fuori da qualsiasi if su vittoria o posto
   if(window.Classifica)Classifica.mount($('board'),SLUG,pts)}
@@ -292,7 +309,7 @@ const ZONE={
 const LEN={corta:25,media:50,lunga:100};
 const eIn=(a,b,p)=>a+(b-a)*p*p,eInOut=(a,b,p)=>a+(b-a)*(-Math.cos(p*Math.PI)/2+.5);
 let segs=[],trackLen=0,FINISH=0,cdepth=CDEPTH0,playerZ=CAMH*CDEPTH0,bgOff=0,HZ=0,carW=0;
-let P,rivals,place,raceT,countdown,cdShown=99,vento=null,steerBtn=0,lastVib=0,urti=0,avvisi=0;
+let P,rivals,place,raceT,countdown,cdShown=99,vento=null,steerBtn=0,lastVib=0,urti=0,avvisi=0,acrobazie=0,frenava=false;
 // I quattro ciclisti del disegno, ognuno con la sua bici: il bambino ne sceglie una, gli altri tre corrono contro di lui.
 // vel = velocità massima, acc = ripresa, curva = sterzo, salto = spinta sulla rampa
 const CICLISTI=[
@@ -313,12 +330,17 @@ $('cambia').onclick=()=>{Audio.sfx('click');voce.zitto();G.state='menu';newGame(
 
 /* --- il telefono o il tablet si piega, e la bici si piega con lui ---
    Si usa la gravità lungo il lato dello schermo: funziona dritto, sdraiato e anche tenendolo in verticale come un volante. */
-let piega=0,piegaOn=false,piegaAscolta=false;
-function onPiega(e){if(e.gamma==null&&e.beta==null)return;const R=Math.PI/180,b=(e.beta||0)*R,g=(e.gamma||0)*R;
-  const an=((((screen.orientation&&screen.orientation.angle)??window.orientation??0)%360)+360)%360;
-  const giu=an===90?Math.sin(b):an===270?-Math.sin(b):(an===180?-1:1)*Math.cos(b)*Math.sin(g);
-  const gradi=Math.asin(clamp(giu,-1,1))/R;piega=Math.sign(gradi)*clamp((Math.abs(gradi)-3)/19,0,1);piegaOn=true}
-function piegaStart(){if(!input.touch||piegaAscolta)return;const D=window.DeviceOrientationEvent;if(!D)return;
+let piega=0,piegaOn=false,piegaAscolta=false,rif=null;
+// gradi di cui il lato destro dello schermo sta più in basso del sinistro, con lo schermo girato di "an"
+function pendenza(e,an){const R=Math.PI/180,b=(e.beta||0)*R,g=(e.gamma||0)*R;
+  return Math.asin(clamp(an===90?Math.sin(b):an===270?-Math.sin(b):(an===180?-1:1)*Math.cos(b)*Math.sin(g),-1,1))/R}
+function angolo(){let a=screen.orientation&&screen.orientation.angle;if(a==null)try{a=window.top.orientation}catch(_){a=window.orientation}return(((a||0)%360)+360)%360}
+function onPiega(e){if(e.gamma==null&&e.beta==null)return;const an=angolo();
+  // Se girandolo come un volante lo schermo si raddrizza da solo, la bici continua a curvare dalla stessa parte:
+  // il nuovo verso vale solo quando il telefono è tenuto davvero dritto in quel verso.
+  if(rif===null||(an!==rif&&Math.abs(pendenza(e,an))<10))rif=an;
+  const gradi=pendenza(e,rif);piega=Math.sign(gradi)*clamp((Math.abs(gradi)-3)/17,0,1);piegaOn=true}
+function piegaStart(){rif=null;if(!(input.touch||navigator.maxTouchPoints>0)||piegaAscolta)return;const D=window.DeviceOrientationEvent;if(!D)return;
   // su iPhone e iPad bisogna chiedere il permesso, subito dopo il tocco su "Si parte!"
   try{piegaAscolta=true;addEventListener('deviceorientation',onPiega);if(typeof D.requestPermission==='function')D.requestPermission().catch(()=>{piegaAscolta=false;removeEventListener('deviceorientation',onPiega)})}catch(_){}}
 
@@ -351,7 +373,7 @@ function rampa(n,off){let best=null,bs=1e9;for(let m=n-110;m<n+110;m++){let c=0,
   if(best===null)return;segs[best].rampa={off};for(let i=best-15;i<best;i++)segs[i].guida=off;
   for(let i=best-3;i<best+60;i++)segs[i].items=[];segs[best+16].items.push({off,preso:false,alto:true})}
 // vale per tutti i ciclisti: chi attraversa una rampa prende il volo
-function volo(r,da,a,dt){let su=false;if(!r.h)for(let n=da+1;n<=a;n++){const q=segs[n]&&segs[n].rampa;if(q&&Math.abs(r.x-q.off)<RAMPA+.06){r.vh=VOLO*(.75+.25*Math.min(1,r.speed/MAX))*r.c.salto;r.h=1;su=true}}
+function volo(r,da,a,dt){let su=false;if(!r.h||r.hop)for(let n=da+1;n<=a;n++){const q=segs[n]&&segs[n].rampa;if(q&&Math.abs(r.x-q.off)<RAMPA+.06){r.vh=VOLO*(.75+.25*Math.min(1,r.speed/MAX))*r.c.salto;r.h=Math.max(1,r.h);r.hop=false;su=true}}
   if(r.h>0){r.vh-=GRAV*dt;r.h=Math.max(0,r.h+r.vh*dt)}return su}
 function buildTrack(){segs=[];const z={};
   const inizia=n=>{zona=n;z[n]=[segs.length,0]},chiudi=()=>z[zona][1]=segs.length;
@@ -396,7 +418,7 @@ G.onEnd=ventoStop;
 const campanello=()=>{Audio.tone(1760,.25,{type:'sine',vol:.14});Audio.tone(1760,.35,{type:'sine',vol:.14,delay:.14})};
 
 function newGame(){buildTrack();tweens.length=0;cdepth=CDEPTH0;playerZ=CAMH*cdepth;
-  P={c:TU,h:0,vh:0,sch:0,d:0,x:0,speed:0,turbo:1,turboT:0,tilt:0,ped:0,safe:0,arr:0,z:'',tun:false};raceT=0;countdown=3;cdShown=99;place=4;urti=0;avvisi=0;salti=0;
+  P={c:TU,h:0,vh:0,hop:false,acro:null,premio:false,sch:0,d:0,x:0,speed:0,turbo:1,turboT:0,tilt:0,ped:0,safe:0,arr:0,z:'',tun:false};raceT=0;countdown=3;cdShown=99;place=4;urti=0;avvisi=0;salti=0;acrobazie=0;frenava=false;lasciaTutto();
   rivals=CICLISTI.filter(c=>c!==TU).map((c,i)=>({h:0,vh:0,d:playerZ+SEG*(6+i*4),x:[-.55,.5,0][i],casa:[-.55,.5,0][i],speed:0,base:[.84,.88,.92][i],c,ped:i}));
   ventoStart();updHud()}
 
@@ -412,23 +434,26 @@ function update(dt){
   let sx=input.x;if(!sx&&piegaOn&&!G.auto)sx=piega;if(steerBtn)sx=steerBtn;if(input.pointer)sx=clamp((input.pointer.x-W/2)/(W*.22),-1,1);
   const brake=input.y>.5;P.safe-=dt;
   if(input.actPressed&&P.turbo>0&&P.turboT<=0){P.turbo--;P.turboT=2.2;Audio.sfx('scatto');vibra(30);fx.flash=.3;banner('Corri corri corri! ⚡',800)}
-  const top=(P.turboT>0?MAX*1.35:MAX)*TU.vel,aria=P.h>0;P.turboT-=dt;
+  const top=(P.turboT>0?MAX*1.35:MAX)*TU.vel,aria=P.h>0&&!P.hop;P.turboT-=dt;
+  if(brake&&!frenava&&pct>.25&&!P.h){Audio.noise(.25,{vol:.12,freq:3200});Audio.tone(1500,.25,{type:'sine',vol:.05,slide:-500});vibra(15);fx.burst(W/2,pavimento(),8,['#fff','#d8d4e6'],{speed:150,life:.4})}frenava=brake;
+  if(input.trickPressed)acrobazia();if(P.acro&&(P.acro.t+=dt)>=P.acro.d)P.acro=null;
   if(brake)P.speed-=MAX*dt;else if(P.speed<top)P.speed=Math.min(top,P.speed+(P.turboT>0?MAX:MAX/3)*TU.acc*dt);
   const fuori=Math.abs(P.x)>1&&!aria;
   if(fuori&&P.speed>MAX*.55){P.speed-=MAX*.7*dt;if(raceT-lastVib>.25){vibra(15);lastVib=raceT}if(rnd()<.5)fx.burst(W/2+rr(-carW/3,carW/3),pavimento(),1,ZONE[seg.z].a[1],{speed:120,life:.4})}
   P.speed=Math.max(0,P.speed);if(P.speed>top)P.speed=lerp(P.speed,top,Math.min(1,dt*2));
   const dx=dt*2.1*Math.min(1,pct);P.x+=dx*sx*TU.curva;if(!aria)P.x-=dx*pct*seg.curve*.18;
-  const lim=seg.tun?1.02:2.2;P.x=clamp(P.x,-lim,lim);P.tilt=lerp(P.tilt,sx*(piegaOn?.34:.24)+seg.curve*.012*pct,1-Math.pow(.001,dt));
+  const lim=seg.tun?1.02:2.2;P.x=clamp(P.x,-lim,lim);P.tilt=lerp(P.tilt,sx*(piegaOn?.42:.26)+seg.curve*.012*pct,1-Math.pow(.001,dt));
   pedala(P,dt);
   const prima=Math.floor((P.d+playerZ)/SEG);P.d+=P.speed*dt;const ora=Math.floor((P.d+playerZ)/SEG);
-  if(volo(P,prima,ora,dt)){salti++;Audio.sfx('salto');vibra(30);fx.text(W/2+carW*.95,pavimento()-carW*.9,'Hop!');fx.burst(W/2,pavimento(),12,['#ffc93c','#fff'],{speed:200})}
+  if(volo(P,prima,ora,dt)){salti++;Audio.sfx('salto');vibra(30);P.premio=false;fx.text(W/2+carW*.95,pavimento()-carW*.9,'Hop!');fx.burst(W/2,pavimento(),12,['#ffc93c','#fff'],{speed:200})}
   else if(aria&&!P.h){P.sch=1;P.speed=Math.min(top*1.12,P.speed+MAX*.12);Audio.sfx('scatto');vibra(25);if(!RIDOTTO)fx.shake=Math.max(fx.shake,4);fx.text(W/2,H*.5,'Che salto!','#ffc93c');
     fx.burst(W/2,pavimento(),16,[ZONE[seg.z].road[0],'#fff'],{speed:220,life:.5})}
+  if(P.hop&&!P.h){P.hop=false;P.sch=.7}if(!P.h)P.acro=null;
   P.sch=Math.max(0,P.sch-dt*3.5);
   for(let n=prima+1;n<=ora;n++){const s=segs[n];if(!s)continue;
-    for(const it of s.items)if(!it.preso&&(it.alto?P.h>150:P.h<150)&&Math.abs(it.off-P.x)<(it.alto?.45:.32)){it.preso=true;P.turbo=Math.min(3,P.turbo+1);Audio.sfx('moneta');vibra(10);bump('pTurbo');
+    for(const it of s.items)if(!it.preso&&(it.alto?P.h>150&&!P.hop:P.h<150||P.hop)&&Math.abs(it.off-P.x)<(it.alto?.45:.32)){it.preso=true;P.turbo=Math.min(3,P.turbo+1);Audio.sfx('moneta');vibra(10);bump('pTurbo');
       fx.burst(W/2,H*.7,14,['#35b8e6','#dff6ff','#ffc93c']);fx.text(W/2,H*.6,'+⚡')}
-    const b=s.block;if(b&&!P.h&&P.safe<=0&&P.x*b.side>-.02&&Math.abs(P.x)<1.12){P.safe=1.6;P.speed*=.35;P.turboT=0;urti++;b.giu=.01;fx.hit(8,70);Audio.sfx('colpo');vibra(35);fx.text(W/2,H*.6,'Ops!','#ff8c42');
+    const b=s.block;if(b&&(!P.h||P.hop)&&P.safe<=0&&P.x*b.side>-.02&&Math.abs(P.x)<1.12){P.safe=1.6;P.speed*=.35;P.turboT=0;urti++;b.giu=.01;fx.hit(8,70);Audio.sfx('colpo');vibra(35);fx.text(W/2,H*.6,'Ops!','#ff8c42');
       fx.burst(W/2,pavimento()-30,14,['#ffc93c','#e8b04a','#fff'],{speed:220});tween(P,{x:-b.side*.45},.6,ease.inOut)}
     if(s.lane&&!segs[n-1].lane&&avvisi<3){avvisi++;banner('Strada occupata! Vai sul verde',1500);Audio.tone(520,.12,{type:'triangle',vol:.2});Audio.tone(390,.18,{type:'triangle',vol:.2,delay:.14})}
     if(s.bocca){banner('Galleria!',900);campanello();Audio.tone(1760,.3,{type:'sine',vol:.05,delay:.45})}
@@ -438,7 +463,7 @@ function update(dt){
     const qui=findSeg(r.d),poi=findSeg(r.d+SEG*40),l=qui.lane||poi.lane;let tx=l?-l*[.25,.5,.75][i]:r.casa;
     const ahead=r.d-me;if(!l&&ahead>0&&ahead<SEG*16&&Math.abs(P.x-r.x)<.4)tx=r.x+(r.x>P.x?.5:-.5);
     r.x+=clamp(tx-r.x,-1,1)*dt*1.6;r.x=clamp(r.x,-.85,.85);const da=Math.floor(r.d/SEG);r.d+=r.speed*dt;volo(r,da,Math.floor(r.d/SEG),dt);pedala(r,dt);
-    const dz=r.d-me;if(dz>0&&dz<SEG*.8&&!P.h&&!r.h&&P.safe<=0&&Math.abs(P.x-r.x)<largo()&&P.speed>r.speed){P.speed=r.speed*.85;P.x+=(P.x>r.x?1:-1)*.1;P.safe=.5;fx.hit(5,40);campanello();vibra(25);fx.text(W/2,H*.6,'Permesso!','#ffc93c')}});
+    const dz=r.d-me;if(dz>0&&dz<SEG*.8&&(!P.h||P.hop)&&!r.h&&P.safe<=0&&Math.abs(P.x-r.x)<largo()&&P.speed>r.speed){P.speed=r.speed*.85;P.x+=(P.x>r.x?1:-1)*.1;P.safe=.5;fx.hit(5,40);campanello();vibra(25);fx.text(W/2,H*.6,'Permesso!','#ffc93c')}});
   const p=1+rivals.filter(r=>r.d>P.d+playerZ).length;if(p<place&&raceT>1.5){fx.text(W/2,H*.5,p+'°!','#7bd389');Audio.sfx('salto')}place=p;
   if(P.d+playerZ>=FINISH*SEG){P.arr=2.4;P.turboT=0;Audio.sfx('livello');vibra([30,40,30]);banner(place===1?'PRIMO! 🏁':'ARRIVO! 🏁',2000)}
   updHud()}
@@ -450,13 +475,21 @@ function arrivo(dt){P.arr-=dt;volo(P,0,0,dt);P.speed=lerp(P.speed,MAX*.45,dt*1.5
 function pedala(r,dt){const a=r.ped;r.ped+=r.speed/MAX*dt*9;if(r===P&&!P.h&&Math.floor(a/3.14)!==Math.floor(r.ped/3.14))Audio.tone(findSeg(P.d+playerZ).tun?1500:1150,.03,{type:'triangle',vol:.05})}
 const largo=()=>carW/(RW/CAMH*W)*1.5,pavimento=()=>H-(input.touch&&W<H*1.3?150:36);
 
+// Acrobazie: a terra la bici fa un saltello, in volo sulla rampa vale uno scatto. Non si cade mai.
+const ACRO=[{nome:'Giravolta!'},{nome:'Trottola!'},{nome:'Capriola!'}],HOP=1100;
+function acrobazia(){if(P.acro)return;if(!P.h){P.h=1;P.vh=HOP;P.hop=true;Audio.sfx('salto');fx.burst(W/2,pavimento(),8,['#fff','#ffc93c'],{speed:160})}
+  const resta=(P.vh+Math.sqrt(P.vh*P.vh+2*GRAV*P.h))/GRAV;if(resta<.25)return; // quasi a terra: troppo tardi
+  const i=acrobazie++%3;P.acro={i,t:0,d:Math.min(.6,resta*.92),v:P.tilt<0?-1:1};Audio.tone(520,.3,{type:'triangle',vol:.18,slide:700});vibra(20);
+  fx.text(W/2,pavimento()-carW*1.9,ACRO[i].nome,'#d9c2ff');
+  if(!P.hop&&!P.premio){P.premio=true;P.turbo=Math.min(3,P.turbo+1);bump('pTurbo');Audio.sfx('moneta');fx.text(W/2+carW,pavimento()-carW*1.2,'+⚡')}}
+
 function autopilota(){const me=P.d+playerZ;let tx=-findSeg(me+SEG*8).curve*.04,l=0;
   for(const it of findSeg(me+SEG*14).items)if(!it.preso)P.mira=it.off,P.miraT=.5;if(P.miraT>0){P.miraT-=STEP;tx=P.mira}
   for(const r of rivals){const dz=r.d-me;if(dz>0&&dz<SEG*14&&Math.abs(r.x-tx)<.3)tx=r.x>0?r.x-.45:r.x+.45}
   for(let k=0;k<34;k++){const q=findSeg(me+SEG*k).rampa;if(q)tx=q.off}
   for(let k=0;k<45;k+=3)l=l||findSeg(me+SEG*k).lane;if(l)tx=-l*clamp(Math.abs(tx),.35,.75);
-  input.x=clamp((tx-P.x)*4,-1,1);input.y=0;input.actPressed=P.turbo>0&&!l&&P.turboT<=0&&rnd()<.03}
-function statoTesto(){const s=P&&findSeg(P.d+playerZ);return{stato:G.state,zona:s&&s.z,galleria:!!(s&&s.tun),occupata:s&&s.lane||0,posizione:place,velocita:P&&Math.round(P.speed/MAX*100),x:P&&+P.x.toFixed(2),scatti:P&&P.turbo,urti,salti,altezza:P&&Math.round(P.h),piega:+piega.toFixed(2),bici:TU.nome,rampe:segs.filter(s=>s.rampa).map(s=>s.i+s.z[0]),tempo:+(raceT||0).toFixed(1),segmento:s&&s.i,arrivo:FINISH}}
+  input.x=clamp((tx-P.x)*4,-1,1);input.y=0;input.actPressed=P.turbo>0&&!l&&P.turboT<=0&&rnd()<.03;input.trickPressed=P.hop||!P.h?rnd()<.002:P.h>200&&rnd()<.2}
+function statoTesto(){const s=P&&findSeg(P.d+playerZ);return{stato:G.state,zona:s&&s.z,galleria:!!(s&&s.tun),occupata:s&&s.lane||0,posizione:place,velocita:P&&Math.round(P.speed/MAX*100),x:P&&+P.x.toFixed(2),scatti:P&&P.turbo,urti,salti,acrobazie,acro:P&&P.acro?ACRO[P.acro.i].nome:null,frena:frenava,rif,altezza:P&&Math.round(P.h),piega:+piega.toFixed(2),bici:TU.nome,rampe:segs.filter(s=>s.rampa).map(s=>s.i+s.z[0]),tempo:+(raceT||0).toFixed(1),segmento:s&&s.i,arrivo:FINISH}}
 function messaggioFinale(pts,nuovo){const t=(pts/100).toFixed(1).replace('.',',');
   if(place===1)return{titolo:nuovo?'Vittoria e record! 🏆':'Hai vinto! 🏆',testo:`Primo alla bandiera in ${t} secondi. Che pedalata!`};
   return{titolo:nuovo?'Nuovo record! 🌟':`Bravo, sei ${place}°! 🏁`,testo:`Sei arrivato alla bandiera in ${t} secondi. Ancora una pedalata e li superi tutti!`}}
@@ -606,7 +639,11 @@ function render(){HZ=H*.46;carW=Math.min(clamp(W*.27,104,170),H*.3);if(!P)return
   const y=pavimento(),su=P.arr>0?Math.sin(clamp((2.4-P.arr)/2.4,0,1)*Math.PI):0,dond=Math.sin(P.ped)*.035*Math.min(1,pct);
   if(P.safe>0&&P.safe<1.5&&Math.floor(t/90)%2&&P.arr<=0&&!RIDOTTO)ctx.globalAlpha=.6;
   const alto=P.h*H/2/CAMH,sy=1+su*.1+(P.h?clamp(P.vh/VOLO,-.5,1)*.1:0)-Math.sin(P.sch*Math.PI)*.14,lx=carW*(2-sy);
-  ombra(W/2,y,carW*(1-Math.min(.5,P.h/1200)),H+20);ctx.save();ctx.translate(W/2,y-su*26-alto);ctx.rotate(P.tilt+(P.h?0:dond));ctx.drawImage(bici(TU,P.ped),-lx/2,-carW*AR*sy,lx,carW*AR*sy);ctx.restore();ctx.globalAlpha=1}
+  ombra(W/2,y,carW*(1-Math.min(.5,P.h/1200)),H+20);ctx.save();ctx.translate(W/2,y-su*26-alto);ctx.rotate(P.tilt+(P.h?0:dond));
+  if(P.acro){const k=ease.inOut(Math.min(1,P.acro.t/P.acro.d))*Math.PI*2,m=carW*AR/2,c=Math.cos(k);ctx.translate(0,-m);
+    if(P.acro.i===0)ctx.rotate(k*P.acro.v);else if(P.acro.i===1)ctx.scale(Math.abs(c)<.12?.12:c,1);else ctx.scale(1,Math.abs(c)<.12?.12:c);ctx.translate(0,m)}
+  if(frenava&&P.arr<=0&&!P.h){ctx.fillStyle='rgba(255,60,50,.4)';cerchio(ctx,0,-carW*.5,carW*.2);ctx.fill()}
+  ctx.drawImage(bici(TU,P.ped),-lx/2,-carW*AR*sy,lx,carW*AR*sy);ctx.restore();ctx.globalAlpha=1}
 function ombra(x,y,w,clip){if(y>clip)return;ctx.fillStyle='rgba(31,29,43,.25)';ctx.beginPath();ctx.ellipse(x,y,w*.3,w*.06,0,0,6.3);ctx.fill()}
 const disegnato=t=>{const d=SPR[t];return sprite(t,d.w/5,d.h/5,(c,w,h)=>d.draw(c,w,h))};
 
