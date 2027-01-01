@@ -131,8 +131,12 @@ const BIKES=[
  {n:'Vipera Nera',e:'🐍',body:'#1f2a24',suit:'#2f9a45',acc:'#7dff5a',mid:'#1f2a24',sh:'#5fd84a',spd:1.04,acc_:1.3,hp:3,tk:.9,st:[3,3,3,2]},
  {n:'Drago Smeraldo',e:'🐲',body:'#14a05a',suit:'#ffd23a',acc:'#ffffff',mid:'#3fe0b0',sh:'#0b5a6b',spd:1.0,acc_:1.2,hp:3,tk:1.1,st:[3,3,3,3]},
  {n:'Fenice del Tramonto',e:'🌅',body:'#f0502a',suit:'#6b3f22',acc:'#ffb347',mid:'#ffb347',sh:'#8a3fd0',spd:1.02,acc_:1.3,hp:3,tk:1.05,st:[3,3,3,3]},
- {n:'Camaleonte Turbo',e:'🦎',body:'#22b455',suit:'#22b455',acc:'#38c6f4',mid:'#38c6f4',sh:'#7a4522',spd:1.01,acc_:1.5,hp:3,tk:.98,st:[3,4,3,2]}
+ {n:'Camaleonte Turbo',e:'🦎',body:'#22b455',suit:'#22b455',acc:'#38c6f4',mid:'#38c6f4',sh:'#7a4522',spd:1.01,acc_:1.5,hp:3,tk:.98,st:[3,4,3,2]},
+ // la prima moto avversaria (numero 7), ora anche da scegliere: stessi colori e stesso numero
+ {n:'Tigre Feroce',e:'🐯',body:RCOL[0][0],suit:RCOL[0][1],acc:'#ffffff',mid:RCOL[0][2],sh:RCOL[0][3],num:RNUM[0],riv:0,spd:1.05,acc_:1.25,hp:2,tk:1.1,st:[4,3,2,3]}
 ];
+// se scegli una moto avversaria, al suo posto in gara corre questa: così non ci sono due moto uguali
+const RALT={col:['#e3342f','#2b2b33','#e3342f','#ff9a1f'],num:1};
 let selB=0,B=BIKES[0];
 const PITLEN=BIKES.length*BOXL;
 const TRACKS=[
@@ -384,7 +388,7 @@ function sPit(x,y,s,sp,j){
   if(mine){ctx.strokeStyle='#ffd23a';ctx.lineWidth=Math.max(1,18*s);rr(x-530*s,y-780*s,1060*s,780*s,40*s);ctx.stroke()}
   rr(x-300*s,y-470*s,600*s,470*s,18*s,'#262a3c');
   rr(x-300*s,y-470*s,600*s,40*s,10*s,bc);
-  if(!mine||!sp.used){FG=0;bike(x,y-10*s,300*s,m.body,m.suit,0,m.acc,j+1,0,m.mid,m.sh)}
+  if(!mine||!sp.used){FG=0;bike(x,y-10*s,300*s,m.body,m.suit,0,m.acc,m.num||j+1,0,m.mid,m.sh)}
   if(mine){person(x-390*s,y,s*.72,'m');person(x+390*s,y,s*.72,'m');person(x-220*s,y,s*.6,'g')}
 }
 function sArch(a,ar){
@@ -401,7 +405,7 @@ function newRace(){
   st={x:0,z:PZ+300,sp:0};hearts=B.hp;turbo=0;charges=1;tank=finishZ*.85*B.tk;fuel=tank;tyreMax=(lapLen+PS+PITLEN)*SEG*1.12;tyre=tyreMax;parts=[];offNow=false;inSand=false;lapN=0;
   cans=CANP.map((f,i)=>({z:Math.round(finishSeg*f)*SEG+SEG/2,o:CANL[i],got:false}));bump=0;tm=0;bg=0;lean=0;steerV=0;
   pits.forEach(p=>p.used=false);
-  rivals=RF.map((f,i)=>({z:st.z+GAP[i],f,lane:LANE[i],ph:i*1.7,ox:LANE[i],dg:0,col:RCOL[i],num:RNUM[i],behind:false,passed:false}));
+  rivals=RF.map((f,i)=>({z:st.z+GAP[i],f,lane:LANE[i],ph:i*1.7,ox:LANE[i],dg:0,col:B.riv===i?RALT.col:RCOL[i],num:B.riv===i?RALT.num:RNUM[i],behind:false,passed:false}));
 }
 function flash(t,ms){const m=$('msg');m.textContent=t;m.hidden=false;flashT=(ms||1400)/1000}
 function setT(id,v){const e=$(id);if(e._v!==v){e._v=v;e.textContent=v}}
@@ -625,7 +629,7 @@ function render(){
     ctx.strokeStyle='rgba(255,255,255,'+(sl*.5*f)+')';ctx.lineWidth=1+f*2.5;ctx.beginPath();ctx.moveTo(cx+c*R0,hy+s*R0);ctx.lineTo(cx+c*R1,hy+s*R1);ctx.stroke()}}
   // moto del giocatore
   const shake=offNow&&state==='race'&&!RIDOTTO?Math.sin(tm*40)*3:0;
-  if(!(bump>0&&Math.floor(bump*10)%2))bike(cx,gy+shake,ph,B.body,B.suit,lean,B.acc,1,state==='menu'?0:clamp(1-tyre/(tyreMax*.3),0,1),B.mid,B.sh);
+  if(!(bump>0&&Math.floor(bump*10)%2))bike(cx,gy+shake,ph,B.body,B.suit,lean,B.acc,B.num||1,state==='menu'?0:clamp(1-tyre/(tyreMax*.3),0,1),B.mid,B.sh);
   parts.forEach(p=>{const k=p.l/p.m;ctx.globalAlpha=k*.85;circ(p.x,p.y,p.r*(1+p.g*(1-k)),p.c)});ctx.globalAlpha=1;
 }
 function draw(){if(!T)return;try{ctx.save();if(shk)ctx.translate((Math.random()*2-1)*shk,(Math.random()*2-1)*shk);render()}catch(e){console.error(e)}finally{ctx.restore()}}
@@ -717,7 +721,7 @@ const HUDS=['pLap','pSorp','pTime','pLife','pSpd','pFuel','pTyre','L','R','TB','
 const bpicks=$('bpicks'),LAB=['Velocità','Ripresa','Resistenza','Consumi'];
 BIKES.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.className='pick';b.setAttribute('aria-pressed',i===0);
   const pc=document.createElement('canvas');pc.width=220;pc.height=132;
-  const c0=ctx;ctx=pc.getContext('2d');try{FG=0;bike(110,127,120,m.body,m.suit,0,m.acc,1,0,m.mid,m.sh)}finally{ctx=c0}
+  const c0=ctx;ctx=pc.getContext('2d');try{FG=0;bike(110,127,120,m.body,m.suit,0,m.acc,m.num||1,0,m.mid,m.sh)}finally{ctx=c0}
   const t=document.createElement('div');t.className='stat';
   t.innerHTML=m.st.map((v,j)=>LAB[j]+' '+'★'.repeat(v)+'☆'.repeat(4-v)).join('<br>');
   b.append(pc,document.createTextNode(m.e+' '+m.n),t);
