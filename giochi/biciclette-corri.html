@@ -60,7 +60,7 @@ h2{font-size:clamp(26px,6vw,36px)}
   -webkit-text-stroke:2px var(--ink);text-shadow:3px 3px 0 var(--ink);pointer-events:none;padding:0 16px;z-index:3}
 #banner.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes pop{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
 /* scelta della bicicletta */
-#bici{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}@media(max-width:520px){#bici{grid-template-columns:repeat(2,1fr)}}
+#bici{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#bici .pick{flex:0 0 calc((100% - 16px)/3)}
 .pick{font-family:var(--body);font-weight:800;font-size:16px;line-height:1.15;color:var(--ink);background:#fff;border:3px solid var(--ink);border-radius:14px;padding:6px 4px;cursor:pointer;min-height:84px;touch-action:manipulation}
 .pick svg{display:block;width:84px;height:54px;margin:0 auto 2px}.pick small{display:block;font-weight:700;font-size:13px;color:#4a4760}
 .pick[aria-pressed=true]{background:#ffe9a8;box-shadow:0 0 0 4px #f47b20}.pick:focus-visible{outline:3px dashed #2f6fe4;outline-offset:5px}
@@ -216,7 +216,7 @@ const input={x:0,y:0,act:false,actPressed:false,pointer:null,keys:new Set(),touc
     this.x=x;this.y=y;this.actPressed=act&&!this.act;this.act=act}};
 addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();
   if(e.code==='KeyP'||e.code==='Escape'){if(G.state==='play')pausa(true);else if(G.paused)pausa(false);return}
-  if(G.state==='menu'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){scegli((scelta+(e.code==='ArrowLeft'?3:1))%4,true);return}
+  if(G.state==='menu'&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){scegli((scelta+(e.code==='ArrowLeft'?CICLISTI.length-1:1))%CICLISTI.length,true);return}
   if((e.code==='Enter'||e.code==='Space')&&document.activeElement&&document.activeElement.matches('.pick[aria-pressed=false],#cambia,#readBtn'))return;
   if((e.code==='Enter'||e.code==='Space')&&!e.repeat){const b=['go','resume','again'].map($).find(b=>b&&!b.closest('[hidden]'));if(b&&G.state!=='play'){e.preventDefault();b.click();return}}
   input.keys.add(e.code)});
@@ -310,18 +310,21 @@ const LEN={corta:25,media:50,lunga:100};
 const eIn=(a,b,p)=>a+(b-a)*p*p,eInOut=(a,b,p)=>a+(b-a)*(-Math.cos(p*Math.PI)/2+.5);
 let segs=[],trackLen=0,FINISH=0,cdepth=CDEPTH0,playerZ=CAMH*CDEPTH0,bgOff=0,HZ=0,carW=0;
 let P,rivals,place,raceT,countdown,cdShown=99,vento=null,steerBtn=0,lastVib=0,urti=0,avvisi=0,acrobazie=0,frenava=false;
-// I quattro ciclisti del disegno, ognuno con la sua bici: il bambino ne sceglie una, gli altri tre corrono contro di lui.
+// I quattro ciclisti del disegno più la bici rossa: il bambino ne sceglie una, le tre dopo in elenco corrono contro di lui.
 // vel = velocità massima, acc = ripresa, curva = sterzo, salto = spinta sulla rampa
 const CICLISTI=[
   {id:'verde',nome:'Ranocchia',dote:'💚 brava in tutto',vel:1,acc:1.1,curva:1.05,salto:1.05,casco:'#2f8f4e',maglia:'#f47b20',gambe:'#2b5fb0',bici:'#1fa34a'},
   {id:'azzurra',nome:'Saetta',dote:'⚡ la più veloce',vel:1.03,acc:1,curva:.88,salto:1,casco:'#e02b38',maglia:'#ffd91f',gambe:'#2f9e57',bici:'#35b8e6'},
   {id:'gialla',nome:'Molla',dote:'🤸 salta più in alto',vel:1,acc:1,curva:1,salto:1.2,casco:'#2a86c8',maglia:'#ff8c2e',gambe:'#d3202f',bici:'#ffe02e'},
-  {id:'viola',nome:'Piroetta',dote:'🌀 curva benissimo',vel:1,acc:1.3,curva:1.25,salto:1,casco:'#3f9a4c',maglia:'#7a4a2a',gambe:'#14804a',bici:'#7b50d0'}];
-let scelta=clamp(store.get('bici',0)|0,0,3),TU=CICLISTI[scelta],salti=0;
+  {id:'viola',nome:'Piroetta',dote:'🌀 curva benissimo',vel:1,acc:1.3,curva:1.25,salto:1,casco:'#3f9a4c',maglia:'#7a4a2a',gambe:'#14804a',bici:'#7b50d0'},
+  // la bici rossa chiesta da Agostino
+  {id:'rossa',nome:'Fiamma',dote:'🔥 riparte a razzo',vel:1,acc:1.5,curva:1,salto:1,casco:'#ffc93c',maglia:'#e3202b',gambe:'#3a3848',bici:'#e3202b'}];
+let scelta=clamp(store.get('bici',0)|0,0,CICLISTI.length-1),TU=CICLISTI[scelta],salti=0;
 // la bici di lato, per i pulsanti del menu: ognuna ha il suo accessorio (cestino, saetta, molle, nastri)
 const EXTRA={verde:'<path d="M69 13h15l-3 12H72Z" fill="#c98a4b"/>',azzurra:'<path d="M22 8 8 20h8L9 31 25 17h-8l8-9Z" fill="#ffc93c"/>',
   gialla:'<path d="M35 24l8 3-8 3 8 3-8 3" fill="none" stroke="#e63946" stroke-width="3.5"/><path d="M70 24l8 3-8 3 8 3-8 3" fill="none" stroke="#e63946" stroke-width="3.5"/>',
-  viola:'<path d="M70 14q-7 3-5 10M72 14q-2 6 2 11M69 13q-10 0-12 7" fill="none" stroke="#ff5fa2" stroke-width="3.5"/>'};
+  viola:'<path d="M70 14q-7 3-5 10M72 14q-2 6 2 11M69 13q-10 0-12 7" fill="none" stroke="#ff5fa2" stroke-width="3.5"/>',
+  rossa:'<path d="M26 33Q8 36 3 24q6 2 8-1Q6 16 10 7q3 7 8 8 1-5 5-7-1 9 5 13 4 7-2 12Z" fill="#ff8c2e"/><path d="M22 30q-8 0-9-7 4 1 6-3 6 4 3 10Z" fill="#ffe02e" stroke="none"/>'};
 CICLISTI.forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.className='pick';
   b.innerHTML=`<svg viewBox="0 0 100 64" aria-hidden="true" stroke="#1f1d2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff"><circle cx="22" cy="44" r="16"/><circle cx="78" cy="44" r="16"/></g>${[['#1f1d2b',9],[c.bici,5]].map(([k,w])=>`<path d="M22 44 37 21H69L78 44M37 21 48 44 69 21M22 44H48M69 21 67 12H75" fill="none" stroke="${k}" stroke-width="${w}"/>`).join('')}<path d="M28 15h16" stroke-width="7"/><path d="M36 15v6"/><circle cx="48" cy="44" r="5" fill="#77758a"/>${EXTRA[c.id]}</svg>${c.nome}<small>${c.dote}</small>`;
   b.onclick=()=>{Audio.unlock();Audio.sfx('click');scegli(i)};$('bici').append(b)});
@@ -419,7 +422,7 @@ const campanello=()=>{Audio.tone(1760,.25,{type:'sine',vol:.14});Audio.tone(1760
 
 function newGame(){buildTrack();tweens.length=0;cdepth=CDEPTH0;playerZ=CAMH*cdepth;
   P={c:TU,h:0,vh:0,hop:false,acro:null,premio:false,sch:0,d:0,x:0,speed:0,turbo:1,turboT:0,tilt:0,ped:0,safe:0,arr:0,z:'',tun:false};raceT=0;countdown=3;cdShown=99;place=4;urti=0;avvisi=0;salti=0;acrobazie=0;frenava=false;lasciaTutto();
-  rivals=CICLISTI.filter(c=>c!==TU).map((c,i)=>({h:0,vh:0,d:playerZ+SEG*(6+i*4),x:[-.55,.5,0][i],casa:[-.55,.5,0][i],speed:0,base:[.84,.88,.92][i],c,ped:i}));
+  rivals=[1,2,3].map(k=>CICLISTI[(scelta+k)%CICLISTI.length]).map((c,i)=>({h:0,vh:0,d:playerZ+SEG*(6+i*4),x:[-.55,.5,0][i],casa:[-.55,.5,0][i],speed:0,base:[.84,.88,.92][i],c,ped:i}));
   ventoStart();updHud()}
 
 function updHud(){$('pos').textContent=place+'° su 4';$('turbo').textContent='⚡'.repeat(P.turbo)||'—';
@@ -576,6 +579,7 @@ function bici(C,ped){const f=Math.floor(((ped/6.283)%1+1)%1*8),s=Math.sin(f*Math
     if(C.id==='viola')for(const k of[-1,1])for(const j of[0,1]){c.strokeStyle=j?'#ff5fa2':'#ffc93c';c.lineWidth=5;c.beginPath();c.moveTo(w*(.5+k*.4),h*.51);c.quadraticCurveTo(w*(.5+k*(.46-j*.1)),h*.56,w*(.5+k*(.38+j*.07)),h*(.62+s*.01));c.stroke()}
     if(C.id==='gialla')for(const k of[-1,1])linea([0,1,2,3,4,5].map(i=>[.5+k*(.085+(i%2)*.06),.72+i*.035]),'#e63946',4);
     if(C.id==='verde'){ink(c,3);c.fillStyle='#c98a4b';c.beginPath();c.roundRect(w*.36,h*.645,w*.28,h*.075,5);c.fill();c.stroke()}
+    if(C.id==='rossa')for(const k of[-1,1])for(const[col,z]of[['#ff8c2e',1],['#ffe02e',.5]]){const X=x=>w*(.5+k*(.24+x*z)),Y=y=>h*(.745+y*z);ink(c,3);c.fillStyle=col;c.beginPath();c.moveTo(X(-.08),Y(0));c.quadraticCurveTo(X(-.12),Y(-.06),X(0),Y(-.1-s*.01));c.quadraticCurveTo(X(.02),Y(-.06),X(.1),Y(-.07+s*.01));c.quadraticCurveTo(X(.12),Y(.03),X(0),Y(.03));c.closePath();c.fill();if(z===1)c.stroke()}
     if(C.id==='azzurra'){ink(c,3);c.fillStyle='#ffc93c';for(const k of[-1,1]){c.beginPath();for(const[x,q]of[[.07,.66],[.3,.63],[.22,.675],[.34,.675],[.1,.74],[.17,.695]])c.lineTo(w*(.5+k*x),h*q);c.closePath();c.fill();c.stroke()}}
     ink(c,4);c.fillStyle='#1f1d2b';c.beginPath();c.ellipse(w*.5,h*.615,w*.13,h*.03,0,0,6.3);c.fill();
     c.fillStyle=pelle;c.beginPath();c.rect(w*.44,h*.2,w*.12,h*.12);c.fill();c.stroke();
