@@ -55,10 +55,12 @@ h1 .b{color:#ff8a1f;background:linear-gradient(180deg,#ffd23f 10%,#ff8a1f 55%,#e
 .card.ladri .play{background:#2f5fd0;color:#fff}
 .card.castle .play{background:#d9342b;color:#fff}
 .card.xmas .play{background:#1f9a5c;color:#fff}
+.card.bici .play{background:#f47b20}
+:root:root:root .card.bici{--c:#ff8c2e}
 #player.pirate .close{left:max(206px,calc(50% - 26px));bottom:calc(env(safe-area-inset-bottom,0px) + 30px);width:52px;height:52px;border-radius:50%;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}
 #player.pirate .close::after{content:"⌂";font-size:26px;line-height:1}
-#player.train .close,#player.pool .close,#player.moto .close,#player.rock .close,#player.castle .close,#player.xmas .close{left:calc(50% - 22px);top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;width:44px;height:44px;border-radius:50%;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}
-#player.train .close::after,#player.pool .close::after,#player.moto .close::after,#player.rock .close::after,#player.castle .close::after,#player.xmas .close::after{content:"⌂";font-size:24px;line-height:1}
+#player.train .close,#player.pool .close,#player.moto .close,#player.rock .close,#player.castle .close,#player.xmas .close,#player.bike .close{left:calc(50% - 22px);top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;width:44px;height:44px;border-radius:50%;padding:0;font-size:0;display:flex;align-items:center;justify-content:center}
+#player.train .close::after,#player.pool .close::after,#player.moto .close::after,#player.rock .close::after,#player.castle .close::after,#player.xmas .close::after,#player.bike .close::after{content:"⌂";font-size:24px;line-height:1}
 .play:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
 .play:focus-visible,.close:focus-visible{outline:3px dashed #2f6fe4;outline-offset:3px}
 .sec-title{font-family:var(--display);font-weight:400;font-size:clamp(24px,5.5vw,34px);line-height:1;margin:6px 0 -8px}
@@ -363,6 +365,30 @@ body.playing{overflow:hidden}
         <p>Guida la slitta tra le montagne e lascia un regalo in ogni casa: 12 case in 7 minuti! Riuscirai a salire sul gradino più alto del podio?</p>
         <div class="chips"><span class="chip">12 case</span><span class="chip">Slitta volante</span><span class="chip">Facile</span></div>
         <button class="play" type="button" data-game="giochi/babbo-natale-consegna.html" data-kind="xmas">Gioca!</button>
+      </div>
+    </article>
+    <article class="card bici">
+      <svg class="shot" viewBox="0 0 320 180" role="img" aria-label="Tre ciclisti corrono su un ponte verde verso la bandiera a scacchi, accanto a una palma; sotto, un ciclista con il casco verde esce dalla galleria arancione">
+        <rect width="320" height="180" fill="#bfe6ff"/><circle cx="280" cy="24" r="13" fill="#ffe066"/>
+        <g stroke="#1f1d2b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M-4 92H324V184H-4Z" fill="#f1efea"/><path d="M52 184Q62 104 160 104T268 184Z" fill="#f47b20"/><path d="M68 184Q78 116 160 116T252 184Z" fill="#565463"/>
+          <path d="M118 184l28-46h28l28 46Z" fill="#8b8fa3"/><path d="M-4 86h328v13H-4Z" fill="#14804a"/>
+          <path d="M33 86l2-9-3-6 3-7-2-8h14l2 8-3 7 3 6-2 9Z" fill="#6b3d1e"/>
+          <path d="M40 46Q12 30 12 62M40 46Q68 30 68 62M40 46Q26 44 25 70M40 46Q54 44 56 72" fill="none" stroke="#14804a" stroke-width="3.5"/>
+          <g fill="#1f9a55"><ellipse cx="12" cy="64" rx="5" ry="8"/><ellipse cx="68" cy="64" rx="5" ry="8"/><ellipse cx="25" cy="72" rx="4" ry="7"/><ellipse cx="56" cy="73" rx="4" ry="7"/></g>
+          <path d="M238 86V22" stroke-width="5"/><path d="M202 20h36v24h-36Z" fill="#fff"/>
+          <g transform="translate(112 77) rotate(0)"><circle cx="-15" cy="0" r="9" fill="#fff"/><circle cx="17" cy="0" r="9" fill="#fff"/><path d="M-15 0L-5-13H11L17 0M-5-13L2 0 11-13 13-21h7" fill="none" stroke="#35b8e6" stroke-width="4"/><path d="M-5-16L4-9 1 0" fill="none" stroke="#2f9e57" stroke-width="5"/><path d="M-10-16l4-17 9 2 1 15Z" fill="#ffd91f"/><path d="M1-28l10 7 6-1" fill="none" stroke="#f7a8a0" stroke-width="4"/><circle cx="1" cy="-40" r="7" fill="#f7a8a0"/><path d="M-8-40q0-10 9-10t10 9Z" fill="#e02b38"/></g>
+          <g transform="translate(184 77) rotate(0)"><circle cx="-15" cy="0" r="9" fill="#fff"/><circle cx="17" cy="0" r="9" fill="#fff"/><path d="M-15 0L-5-13H11L17 0M-5-13L2 0 11-13 13-21h7" fill="none" stroke="#f2cf1d" stroke-width="4"/><path d="M-5-16L4-9 1 0" fill="none" stroke="#d3202f" stroke-width="5"/><path d="M-10-16l4-17 9 2 1 15Z" fill="#ff8c2e"/><path d="M1-28l10 7 6-1" fill="none" stroke="#f7a8a0" stroke-width="4"/><circle cx="1" cy="-40" r="7" fill="#f7a8a0"/><path d="M-8-40q0-10 9-10t10 9Z" fill="#2a86c8"/></g>
+          <g transform="translate(276 70) rotate(-20)"><circle cx="-15" cy="0" r="9" fill="#fff"/><circle cx="17" cy="0" r="9" fill="#fff"/><path d="M-15 0L-5-13H11L17 0M-5-13L2 0 11-13 13-21h7" fill="none" stroke="#7b50d0" stroke-width="4"/><path d="M-5-16L4-9 1 0" fill="none" stroke="#14804a" stroke-width="5"/><path d="M-10-16l4-17 9 2 1 15Z" fill="#7a4a2a"/><path d="M1-28l10 7 6-1" fill="none" stroke="#f7a8a0" stroke-width="4"/><circle cx="1" cy="-40" r="7" fill="#f7a8a0"/><path d="M-8-40q0-10 9-10t10 9Z" fill="#3f9a4c"/></g>
+          <rect x="156" y="156" width="8" height="22" rx="4" fill="#1f1d2b"/><path d="M138 152h44" stroke="#1fa34a" stroke-width="4"/><path d="M144 156q-2-17 16-17t16 17Z" fill="#f47b20"/><circle cx="160" cy="131" r="8" fill="#f7a8a0"/><path d="M150 131q0-12 10-12t10 12Z" fill="#2f8f4e"/>
+        </g>
+        <path d="M202 20h9v8h-9ZM220 20h9v8h-9ZM211 28h9v8h-9ZM229 28h9v8h-9ZM202 36h9v8h-9ZM220 36h9v8h-9Z" fill="#1f1d2b"/>
+      </svg>
+      <div class="body">
+        <h2>Biciclette corri corri corri!</h2>
+        <p>Pedala in campagna, nel bosco, in città e tra le palme. Attraversa le gallerie, scegli la strada libera e arriva primo alla bandiera!</p>
+        <div class="chips"><span class="chip">4 ciclisti</span><span class="chip">3 gallerie</span><span class="chip">Facile</span></div>
+        <button class="play" type="button" data-game="giochi/biciclette-corri.html" data-kind="bike">Gioca!</button>
       </div>
     </article>
   </main>
